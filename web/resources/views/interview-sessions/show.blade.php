@@ -341,5 +341,8 @@
         </div>
     @endif
 
+    @include('interview-sessions._delivery', [
+        'questionIndex' => $opening->criteria->flatMap->questions->values()->mapWithKeys(fn ($q, $i) => [$q->id => $i + 1]),
+    ])
     @include('interview-sessions._scorecard')
 </x-page>

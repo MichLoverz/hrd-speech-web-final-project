@@ -7,6 +7,7 @@ use App\Models\Candidate;
 use App\Models\InterviewSession;
 use App\Models\JobOpening;
 use App\Models\User;
+use App\Services\Delivery\DeliveryMetrics;
 use App\Services\Scorecard\ScorecardGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -102,7 +103,7 @@ class InterviewSessionController extends Controller
             ->with('status', 'Sesi wawancara dibuat sebagai draf.');
     }
 
-    public function show(Request $request, InterviewSession $interviewSession, ScorecardGenerator $generator): View
+    public function show(Request $request, InterviewSession $interviewSession, ScorecardGenerator $generator, DeliveryMetrics $delivery): View
     {
         $this->authorize('view', $interviewSession);
 
@@ -137,6 +138,8 @@ class InterviewSessionController extends Controller
             'canSeeAi' => $interviewSession->aiDraftVisibleTo($user),
             'scorecardRefusal' => $generator->refusal($interviewSession),
             'llmTestOnly' => (bool) config('services.llm.test_data_only'),
+            // Described, never scored (ADR-014); the view shows it under the same blind rule as the AI draft.
+            'delivery' => $delivery->forSession($interviewSession),
         ]);
     }
 
