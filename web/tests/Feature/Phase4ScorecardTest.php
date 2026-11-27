@@ -165,6 +165,9 @@ class Phase4ScorecardTest extends TestCase
         $this->assertNull($scores[$this->c['team']]->score, 'score 12 is outside the scale');
         $this->assertNull($scores[$this->c['comm']]->score);
         $this->assertSame('Model tidak menilai kriteria ini.', $scores[$this->c['comm']]->rationale);
+        $this->assertSame(['score' => 7.5, 'rationale' => 'Langkah jelas.', 'strengths' => ['Mengukur sebelum mengoptimasi'], 'weaknesses' => []],
+            $scores[$this->c['tech']]->ai_original, 'the draft is kept for measuring HRD edits');
+        $this->assertSame([], $scores[$this->c['tech']]->changedFields());
 
         $quotes = $scores[$this->c['tech']]->evidenceQuotes->keyBy('quote_text');
         $exact = $quotes['Saya cek slow query log dulu.'];

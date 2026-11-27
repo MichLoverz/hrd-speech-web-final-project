@@ -19,6 +19,8 @@ class AnalysisResult extends Model
         'raw_json',
         'overall_summary',
         'status',
+        'edited_by',
+        'edited_at',
         'approved_by',
         'approved_at',
         'model_used',
@@ -39,6 +41,7 @@ class AnalysisResult extends Model
         return [
             'raw_json' => 'array',
             'approved_at' => 'datetime',
+            'edited_at' => 'datetime',
             'generated_at' => 'datetime',
             'cost_usd' => 'float',
         ];
@@ -52,6 +55,24 @@ class AnalysisResult extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function editor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'edited_by');
+    }
+
+    /** The summary as the model wrote it (raw_json), for comparing with HRD's version. */
+    public function aiSummary(): string
+    {
+        return trim((string) ($this->raw_json['response']['overall_summary'] ?? $this->overall_summary));
+    }
+
+    /** True when HRD changed anything relative to the AI draft. */
+    public function hasHumanEdits(): bool
+    {
+        return trim((string) $this->overall_summary) !== $this->aiSummary()
+            || $this->scores->contains(fn (Score $s) => $s->edited_by_human);
     }
 
     public function scores(): HasMany

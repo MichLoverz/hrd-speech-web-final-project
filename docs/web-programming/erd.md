@@ -8,6 +8,7 @@ erDiagram
     users ||--o{ interview_sessions : "interviewer_id (utama)"
     users }o--o{ interview_sessions : "interview_session_interviewers (panel)"
     users ||--o{ analysis_results : "approved_by"
+    users ||--o{ analysis_results : "edited_by"
 
     job_openings ||--o{ criteria : ""
     job_openings ||--o{ candidates : ""
@@ -116,7 +117,10 @@ erDiagram
         bigint interview_session_id FK "unique"
         json raw_json
         enum status "draft | edited | approved"
+        bigint edited_by FK
+        timestamp edited_at
         bigint approved_by FK
+        timestamp approved_at
         string prompt_version
         string condition "full | retrieval"
         string model_used
@@ -135,7 +139,8 @@ erDiagram
         text rationale
         json strengths
         json weaknesses
-        boolean edited_by_human
+        boolean edited_by_human "berbeda dari draf AI"
+        json ai_original "draf AI: skor, alasan, kekuatan, kelemahan"
     }
     evidence_quotes {
         bigint id PK

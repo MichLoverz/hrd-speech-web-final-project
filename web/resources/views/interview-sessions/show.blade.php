@@ -3,6 +3,8 @@
     $answersByQuestion = $session->answers->keyBy('question_id');
     $myScores = $myAssessment?->scores->keyBy('criterion_id') ?? collect();
     $locked = $myAssessment?->isSubmitted() ?? false;
+    // Transcript and label corrections; an approved session is locked (EnsureSessionNotApproved).
+    $canEdit = auth()->user()->can('update', $session) && ! $session->isApproved();
 @endphp
 
 <x-page :title="'Wawancara: '.$session->candidate->name" :subtitle="$opening->title.' — pewawancara utama '.$session->interviewer->name" :back="route('interview-sessions.index')" back-label="Semua sesi">
@@ -94,7 +96,7 @@
                             <p>{{ $question->text }}</p>
                             @if ($answer && ($answer->transcript !== null || $answer->audio_path))
                                 <p class="transcript mt-2" x-show="!editing">{{ $answer->transcript ?: '(transkrip kosong)' }}</p>
-                                @can('update', $session)
+                                @if ($canEdit)
                                     <form method="POST" action="{{ route('answers.transcript', $answer) }}" x-show="editing" x-cloak class="mt-2">
                                         @csrf @method('PATCH')
                                         <textarea name="transcript_edited" rows="4" class="field-textarea transcript">{{ old('transcript_edited', $answer->transcript) }}</textarea>
@@ -103,7 +105,7 @@
                                             <button type="button" class="text-sm underline" @click="editing = false">Batal</button>
                                         </div>
                                     </form>
-                                @endcan
+                                @endif
                                 <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-pencil">
                                     @if ($answer->transcript_edited !== null)
                                         <span class="status status-warn">Dikoreksi HRD</span>
@@ -120,7 +122,7 @@
                                     @if ($answer->asr_prompt)
                                         <span title="{{ $answer->asr_prompt }}">dengan prompt</span>
                                     @endif
-                                    @can('update', $session)
+                                    @if ($canEdit)
                                         <button type="button" class="row-action" @click="editing = !editing" x-text="editing ? 'Tutup' : 'Koreksi transkrip'"></button>
                                         @if ($answer->audio_path)
                                             <form method="POST" action="{{ route('answers.retranscribe', [$session, $question]) }}" class="inline" x-data @submit.prevent="if (confirm('Transkripsi ulang dari rekaman? Transkrip ASR saat ini akan diganti (koreksi HRD tetap disimpan).')) $el.submit()">
@@ -128,7 +130,7 @@
                                                 <button type="submit" class="row-action">Transkripsi ulang</button>
                                             </form>
                                         @endif
-                                    @endcan
+                                    @endif
                                 </div>
                             @else
                                 <p class="mt-1 text-sm text-pencil">Belum ada jawaban terekam.</p>
@@ -147,7 +149,7 @@
         @php
             $finals = $session->transcriptSegments->where('is_final', true)->sortBy(['start_ms', 'id']);
             $questionOptions = $opening->criteria->flatMap->questions;
-            $canFix = auth()->user()->can('update', $session);
+            $canFix = $canEdit;
         @endphp
         <div class="sheet-section" x-data="{ fixing: false }">
             <div class="flex flex-wrap items-baseline justify-between gap-3 mb-2">

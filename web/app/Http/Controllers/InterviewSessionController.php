@@ -112,6 +112,8 @@ class InterviewSessionController extends Controller
             'panel',
             'consents',
             'answers.question',
+            'analysisResult.approver',
+            'analysisResult.editor',
             'analysisResult.scores.criterion',
             'analysisResult.scores.evidenceQuotes.answer.question',
             'manualAssessments.rater',
@@ -132,7 +134,7 @@ class InterviewSessionController extends Controller
             'myAssessment' => $mine,
             'otherAssessments' => $others,
             // Same blind rule for the AI draft. Test sessions are exempt: nobody's score is at stake.
-            'canSeeAi' => $interviewSession->is_test_data || $user->isAdmin() || ($mine?->isSubmitted() ?? false),
+            'canSeeAi' => $interviewSession->aiDraftVisibleTo($user),
             'scorecardRefusal' => $generator->refusal($interviewSession),
             'llmTestOnly' => (bool) config('services.llm.test_data_only'),
         ]);

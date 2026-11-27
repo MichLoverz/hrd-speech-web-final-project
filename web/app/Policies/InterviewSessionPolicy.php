@@ -39,4 +39,16 @@ class InterviewSessionPolicy
     {
         return $user->can('update', $session->candidate->jobOpening);
     }
+
+    /** Edit and approve the AI scorecard: the HRD who owns the opening (and admin). Panel members only read it. */
+    public function review(User $user, InterviewSession $session): bool
+    {
+        return $user->can('update', $session->candidate->jobOpening);
+    }
+
+    /** Taking an approval back is admin-only (before() returns true for admin); otherwise approve -> reopen -> re-record would bypass the lock. */
+    public function unapprove(User $user, InterviewSession $session): bool
+    {
+        return false;
+    }
 }

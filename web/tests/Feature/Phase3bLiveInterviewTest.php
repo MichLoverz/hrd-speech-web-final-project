@@ -196,7 +196,9 @@ class Phase3bLiveInterviewTest extends TestCase
         $this->actingAs($outsider)->post(route('live.reset', $s))->assertForbidden();
 
         $s->update(['status' => 'approved']);
-        $this->actingAs($this->hrd)->post(route('live.reset', $s))->assertForbidden();
+        // Approved = locked (EnsureSessionNotApproved): sent back to the session with the reason.
+        $this->actingAs($this->hrd)->post(route('live.reset', $s))
+            ->assertRedirect(route('interview-sessions.show', $s))->assertSessionHas('status');
         $this->assertSame(1, TranscriptSegment::count());
     }
 }

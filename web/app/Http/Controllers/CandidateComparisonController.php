@@ -3,16 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\JobOpening;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
  * Side-by-side view of every candidate of an opening, scored per criterion.
- * Phase 1 uses submitted manual assessments only; AI scores join in phase 4.
+ * The ranking uses submitted manual assessments only. Approved AI scorecards are shown
+ * beside it, never mixed in, and only where the viewer may already see that session's
+ * AI draft (blind rating, ADR-004).
  */
 class CandidateComparisonController extends Controller
 {
-    public function __invoke(JobOpening $jobOpening): View
+    public function __invoke(Request $request, JobOpening $jobOpening): View
     {
         $this->authorize('view', $jobOpening);
 
@@ -20,9 +23,11 @@ class CandidateComparisonController extends Controller
             'criteria',
             'candidates.interviewSessions.manualAssessments' => fn ($q) => $q->whereNotNull('submitted_at'),
             'candidates.interviewSessions.manualAssessments.scores',
+            'candidates.interviewSessions.analysisResult.scores.criterion',
         ]);
+        $user = $request->user();
 
-        $rows = $jobOpening->candidates->map(function ($candidate) use ($jobOpening) {
+        $rows = $jobOpening->candidates->map(function ($candidate) use ($jobOpening, $user) {
             $assessments = $candidate->interviewSessions->flatMap->manualAssessments;
             $allScores = $assessments->flatMap->scores;
 
@@ -35,11 +40,18 @@ class CandidateComparisonController extends Controller
 
             $weighted = $this->weightedTotal($jobOpening->criteria, $perCriterion);
 
+            // Approved AI scorecards this viewer may see; hidden ones are counted so the page can say so.
+            $approved = $candidate->interviewSessions->filter(fn ($s) => $s->isApproved() && $s->analysisResult?->status === 'approved');
+            $visible = $approved->filter(fn ($s) => $s->aiDraftVisibleTo($user));
+            $aiTotals = $visible->map(fn ($s) => $s->analysisResult->weightedScore())->filter(fn ($v) => $v !== null);
+
             return [
                 'candidate' => $candidate,
                 'per_criterion' => $perCriterion,
                 'weighted' => $weighted,
                 'raters' => $assessments->pluck('rater_id')->unique()->count(),
+                'ai_weighted' => $aiTotals->isEmpty() ? null : round($aiTotals->avg(), 2),
+                'ai_hidden' => $approved->count() - $visible->count(),
                 'salary_position' => $this->salaryPosition($candidate->expected_salary, $jobOpening->salary_min, $jobOpening->salary_max),
             ];
         })->sortByDesc('weighted')->values();

@@ -97,4 +97,21 @@ class InterviewSession extends Model
     {
         return $this->consents()->whereIn('consent_text_version', Consent::EXTERNAL_AI_VERSIONS)->exists();
     }
+
+    /** An approved session is a finished record: nothing about its recording, transcript or scorecard changes. */
+    public function isApproved(): bool
+    {
+        return $this->status === 'approved';
+    }
+
+    /**
+     * Blind rating (ADR-004): a rater sees the AI draft only after submitting their own scores.
+     * Test sessions are exempt (nobody's score is at stake), and so are admins.
+     */
+    public function aiDraftVisibleTo(User $user): bool
+    {
+        return $this->is_test_data
+            || $user->isAdmin()
+            || $this->manualAssessments()->where('rater_id', $user->id)->whereNotNull('submitted_at')->exists();
+    }
 }

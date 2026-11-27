@@ -5,6 +5,7 @@ namespace App\Services\Scorecard;
 use App\Models\AnalysisResult;
 use App\Models\Answer;
 use App\Models\InterviewSession;
+use App\Models\Score;
 use App\Services\Llm\ChatClient;
 use App\Services\Nlp\EvidenceRetriever;
 use App\Services\Nlp\QuoteMatch;
@@ -75,6 +76,8 @@ class ScorecardGenerator
                 'raw_json' => ['response' => $data, 'verification' => $stats, 'retrieved' => $evidence],
                 'overall_summary' => trim((string) ($data['overall_summary'] ?? '')),
                 'status' => 'draft',
+                'edited_by' => null,
+                'edited_at' => null,
                 'approved_by' => null,
                 'approved_at' => null,
                 'model_used' => $response->model,
@@ -92,7 +95,8 @@ class ScorecardGenerator
 
             $result->scores()->delete();   // evidence quotes go with them (cascade)
             foreach ($rows as $row) {
-                $score = $result->scores()->create($row['score']);
+                // The draft as generated, so HRD edits are measured against it (edit rate, ADR-004).
+                $score = $result->scores()->create($row['score'] + ['ai_original' => Score::normalize($row['score'])]);
                 foreach ($row['quotes'] as $quote) {
                     $score->evidenceQuotes()->create($quote);
                 }

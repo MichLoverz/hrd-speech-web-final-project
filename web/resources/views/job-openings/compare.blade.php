@@ -23,6 +23,7 @@
                             @endforeach
                             <th class="text-right">Total</th>
                             <th class="text-right">Penilai</th>
+                            <th class="text-right whitespace-nowrap">AI disetujui</th>
                             <th>Ekspektasi gaji</th>
                             <th>Status</th>
                         </tr>
@@ -36,6 +37,12 @@
                                 @endforeach
                                 <td class="text-right tabular-nums font-semibold">{{ \App\Support\ScoreScale::format($row['weighted']) }}</td>
                                 <td class="text-right tabular-nums">{{ $row['raters'] }}</td>
+                                <td class="text-right tabular-nums text-ink-soft">
+                                    {{ \App\Support\ScoreScale::format($row['ai_weighted']) }}
+                                    @if ($row['ai_hidden'])
+                                        <span class="block text-xs text-pencil">{{ $row['ai_hidden'] }} disembunyikan sampai Anda menilai</span>
+                                    @endif
+                                </td>
                                 <td class="whitespace-nowrap">
                                     {{ rupiah($row['candidate']->expected_salary) }}
                                     @if ($row['salary_position'])
@@ -48,7 +55,7 @@
                     </tbody>
                 </table>
             </div>
-            <p class="mt-4 text-sm text-pencil max-w-prose">Total = rata-rata skor per kriteria dikalikan bobotnya, dibagi jumlah bobot. Anggaran lowongan: {{ rupiah($opening->salary_min) }} – {{ rupiah($opening->salary_max) }}.</p>
+            <p class="mt-4 text-sm text-pencil max-w-prose">Total = rata-rata skor per kriteria dikalikan bobotnya, dibagi jumlah bobot. Urutan hanya memakai penilaian manusia; kolom "AI disetujui" adalah rata-rata berbobot kartu skor AI yang sudah disetujui HRD, ditampilkan sebagai pembanding. Anggaran lowongan: {{ rupiah($opening->salary_min) }} – {{ rupiah($opening->salary_max) }}.</p>
         @endif
     </div>
 </x-page>

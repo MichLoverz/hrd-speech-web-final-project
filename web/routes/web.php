@@ -34,27 +34,36 @@ Route::middleware('auth')->group(function () {
     Route::resource('interview-sessions', InterviewSessionController::class)->only(['index', 'create', 'store', 'show', 'destroy']);
     Route::post('interview-sessions/{interviewSession}/manual-assessment', [ManualAssessmentController::class, 'save'])->name('manual-assessments.save');
 
-    // Live interview: consent -> record -> finish. Answers are written by the recorder JS.
-    Route::get('interview-sessions/{interviewSession}/consent', [RecordingController::class, 'consent'])->name('recording.consent');
-    Route::post('interview-sessions/{interviewSession}/consent', [RecordingController::class, 'storeConsent'])->name('recording.consent.store');
-    Route::get('interview-sessions/{interviewSession}/record', [RecordingController::class, 'show'])->name('recording.show');
-    Route::post('interview-sessions/{interviewSession}/finish', [RecordingController::class, 'finish'])->name('recording.finish');
-    Route::put('interview-sessions/{interviewSession}/answers/{question}', [AnswerController::class, 'store'])->name('answers.store');
-    Route::post('interview-sessions/{interviewSession}/answers/{question}/audio', [AnswerController::class, 'audio'])->name('answers.audio');
-    Route::post('interview-sessions/{interviewSession}/answers/{question}/retranscribe', [AnswerController::class, 'retranscribe'])->name('answers.retranscribe');
-    Route::patch('answers/{answer}/transcript', [AnswerController::class, 'updateTranscript'])->name('answers.transcript');
+    // Everything that changes a session's recording, transcript or scorecard. Locked once the
+    // scorecard is approved; a new route of that kind belongs inside this group.
+    Route::middleware('not-approved')->group(function () {
+        // Live interview: consent -> record -> finish. Answers are written by the recorder JS.
+        Route::get('interview-sessions/{interviewSession}/consent', [RecordingController::class, 'consent'])->name('recording.consent');
+        Route::post('interview-sessions/{interviewSession}/consent', [RecordingController::class, 'storeConsent'])->name('recording.consent.store');
+        Route::get('interview-sessions/{interviewSession}/record', [RecordingController::class, 'show'])->name('recording.show');
+        Route::post('interview-sessions/{interviewSession}/finish', [RecordingController::class, 'finish'])->name('recording.finish');
+        Route::put('interview-sessions/{interviewSession}/answers/{question}', [AnswerController::class, 'store'])->name('answers.store');
+        Route::post('interview-sessions/{interviewSession}/answers/{question}/audio', [AnswerController::class, 'audio'])->name('answers.audio');
+        Route::post('interview-sessions/{interviewSession}/answers/{question}/retranscribe', [AnswerController::class, 'retranscribe'])->name('answers.retranscribe');
+        Route::patch('answers/{answer}/transcript', [AnswerController::class, 'updateTranscript'])->name('answers.transcript');
 
-    // Continuous-interview mode (ADR-007): diarization + automatic question tracking, saved as it goes.
-    Route::get('interview-sessions/{interviewSession}/live', [LiveInterviewController::class, 'show'])->name('live.show');
-    Route::post('interview-sessions/{interviewSession}/live/segments', [LiveInterviewController::class, 'segments'])->name('live.segments');
-    Route::post('interview-sessions/{interviewSession}/live/audio', [LiveInterviewController::class, 'audio'])->name('live.audio');
-    Route::post('interview-sessions/{interviewSession}/live/finish', [LiveInterviewController::class, 'finish'])->name('live.finish');
-    Route::post('interview-sessions/{interviewSession}/live/rebuild', [LiveInterviewController::class, 'rebuild'])->name('live.rebuild');
-    Route::post('interview-sessions/{interviewSession}/live/reset', [LiveInterviewController::class, 'reset'])->name('live.reset');
+        // Continuous-interview mode (ADR-007): diarization + automatic question tracking, saved as it goes.
+        Route::get('interview-sessions/{interviewSession}/live', [LiveInterviewController::class, 'show'])->name('live.show');
+        Route::post('interview-sessions/{interviewSession}/live/segments', [LiveInterviewController::class, 'segments'])->name('live.segments');
+        Route::post('interview-sessions/{interviewSession}/live/audio', [LiveInterviewController::class, 'audio'])->name('live.audio');
+        Route::post('interview-sessions/{interviewSession}/live/finish', [LiveInterviewController::class, 'finish'])->name('live.finish');
+        Route::post('interview-sessions/{interviewSession}/live/rebuild', [LiveInterviewController::class, 'rebuild'])->name('live.rebuild');
+        Route::post('interview-sessions/{interviewSession}/live/reset', [LiveInterviewController::class, 'reset'])->name('live.reset');
+        Route::patch('segments/{segment}', [LiveInterviewController::class, 'updateSegment'])->name('segments.update');
 
-    // Phase 4: draft scorecard (queued)
-    Route::post('interview-sessions/{interviewSession}/scorecard', [ScorecardController::class, 'store'])->name('scorecard.store');
-    Route::patch('segments/{segment}', [LiveInterviewController::class, 'updateSegment'])->name('segments.update');
+        // Phase 4: draft scorecard (queued), then HRD review: edit -> approve.
+        Route::post('interview-sessions/{interviewSession}/scorecard', [ScorecardController::class, 'store'])->name('scorecard.store');
+        Route::get('interview-sessions/{interviewSession}/scorecard/edit', [ScorecardController::class, 'edit'])->name('scorecard.edit');
+        Route::put('interview-sessions/{interviewSession}/scorecard', [ScorecardController::class, 'update'])->name('scorecard.update');
+        Route::post('interview-sessions/{interviewSession}/scorecard/approve', [ScorecardController::class, 'approve'])->name('scorecard.approve');
+    });
+    // Admin only (policy); deliberately outside the lock, since it is the way out of it.
+    Route::delete('interview-sessions/{interviewSession}/scorecard/approve', [ScorecardController::class, 'unapprove'])->name('scorecard.unapprove');
 
     // Criteria and questions are edited inline from the job opening page.
     Route::middleware('role:hrd')->group(function () {

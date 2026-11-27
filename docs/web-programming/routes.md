@@ -13,7 +13,7 @@ Dihasilkan dari `php artisan route:list --except-vendor` pada 2026-09-21 (akhir 
 | GET | `/job-openings/{id}/edit` | `job-openings.edit` | `@edit` | policy `update` | Form ubah |
 | PUT | `/job-openings/{id}` | `job-openings.update` | `@update` | policy `update` | Simpan perubahan |
 | DELETE | `/job-openings/{id}` | `job-openings.destroy` | `@destroy` | policy `delete` | Hapus (cascade ke kriteria, pertanyaan, kandidat, sesi) |
-| GET | `/job-openings/{id}/compare` | `job-openings.compare` | `CandidateComparisonController` | policy `view` | Tabel perbandingan kandidat: rata-rata skor manual per kriteria, total berbobot, posisi gaji |
+| GET | `/job-openings/{id}/compare` | `job-openings.compare` | `CandidateComparisonController` | policy `view` | Tabel perbandingan kandidat: rata-rata skor manual per kriteria, total berbobot, posisi gaji; kolom *AI disetujui* sebagai pembanding (mengikuti aturan buta, ADR-011) |
 | POST | `/job-openings/{id}/criteria` | `criteria.store` | `CriterionController@store` | `role:hrd` + policy | Tambah kriteria |
 | PUT | `/job-openings/{id}/criteria/{cid}` | `criteria.update` | `@update` | idem | Ubah kriteria |
 | DELETE | `/job-openings/{id}/criteria/{cid}` | `criteria.destroy` | `@destroy` | idem | Hapus kriteria + pertanyaannya |
@@ -44,6 +44,18 @@ Dihasilkan dari `php artisan route:list --except-vendor` pada 2026-09-21 (akhir 
 | GET | `/interview-sessions/{id}` | `interview-sessions.show` | `@show` | policy `view` | Detail: panel, persetujuan, pertanyaan/jawaban, form penilaian saya, penilaian panel lain (setelah kirim) |
 | DELETE | `/interview-sessions/{id}` | `interview-sessions.destroy` | `@destroy` | policy `delete` | Hapus, hanya status `draft` |
 | POST | `/interview-sessions/{id}/manual-assessment` | `manual-assessments.save` | `ManualAssessmentController@save` | policy `view` sesi | Simpan draf / kirim penilaian manual (skor 1–5 per kriteria); terkunci setelah dikirim |
+
+## Kartu skor AI (Fase 4, ditambahkan 2026-11-25, ADR-010/011)
+
+Route rekaman, transkrip, label segmen, dan kartu skor berada dalam grup middleware `not-approved` (`EnsureSessionNotApproved`): setelah kartu skor disetujui, semuanya ditolak (halaman diarahkan kembali dengan alasan, JSON mendapat 409).
+
+| Method | URI | Nama | Controller | Akses | Fungsi |
+|---|---|---|---|---|---|
+| POST | `/interview-sessions/{id}/scorecard` | `scorecard.store` | `ScorecardController@store` | policy `update` | Buat / buat ulang draf lewat antrean |
+| GET | `/interview-sessions/{id}/scorecard/edit` | `scorecard.edit` | `@edit` | policy `review` (HRD pemilik + admin), setelah penilaian manual sendiri | Form sunting; versi AI ditampilkan di samping isian |
+| PUT | `/interview-sessions/{id}/scorecard` | `scorecard.update` | `@update` | idem | Simpan suntingan; `edited_by_human` dibandingkan dengan draf AI |
+| POST | `/interview-sessions/{id}/scorecard/approve` | `scorecard.approve` | `@approve` | idem, sesi `ready_for_review` | Setujui dan kunci sesi |
+| DELETE | `/interview-sessions/{id}/scorecard/approve` | `scorecard.unapprove` | `@unapprove` | policy `unapprove` (admin saja), di luar grup kunci | Batalkan persetujuan; suntingan tetap ada |
 
 ## Admin
 

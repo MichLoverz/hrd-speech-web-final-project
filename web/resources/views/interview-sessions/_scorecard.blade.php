@@ -13,19 +13,58 @@
 @endphp
 
 <div class="sheet-section" id="kartu-skor">
+    @php
+        $approved = $session->isApproved() && $result?->status === 'approved';
+        $edited = $result?->status === 'edited';
+        $canReview = $hasScores && $canSeeAi && auth()->user()->can('review', $session);
+        $regenWarn = $edited
+            ? 'Buat ulang kartu skor? Semua suntingan HRD pada kartu skor ini akan hilang dan diganti draf AI yang baru.'
+            : 'Buat ulang kartu skor? Draf saat ini akan diganti.';
+    @endphp
     <div class="flex flex-wrap items-baseline justify-between gap-3 mb-2">
-        <h2>Kartu skor AI <span class="text-pencil font-normal">— draf</span></h2>
-        @can('update', $session)
-            @if ($session->status === 'analyzing')
-                <span class="status status-active">Sedang dibuat…</span>
-            @elseif ($session->status !== 'approved' && ! $scorecardRefusal)
-                <form method="POST" action="{{ route('scorecard.store', $session) }}" class="inline">
-                    @csrf
-                    <button type="submit" class="{{ $hasScores ? 'btn-quiet' : 'btn-primary' }}">{{ $hasScores ? 'Buat ulang' : 'Buat kartu skor' }}</button>
-                </form>
+        <h2>Kartu skor AI
+            <span class="text-pencil font-normal">— {{ $approved ? 'disetujui' : ($edited ? 'draf, disunting HRD' : 'draf') }}</span>
+        </h2>
+        <div class="flex flex-wrap items-center gap-3">
+            @can('update', $session)
+                @if ($session->status === 'analyzing')
+                    <span class="status status-active">Sedang dibuat…</span>
+                @elseif (! $approved && ! $scorecardRefusal)
+                    <form method="POST" action="{{ route('scorecard.store', $session) }}" class="inline"
+                          @if ($hasScores) x-data @submit.prevent="if (confirm(@js($regenWarn))) $el.submit()" @endif>
+                        @csrf
+                        <button type="submit" class="{{ $hasScores ? 'btn-quiet' : 'btn-primary' }}">{{ $hasScores ? 'Buat ulang' : 'Buat kartu skor' }}</button>
+                    </form>
+                @endif
+            @endcan
+            @if ($canReview && ! $approved && $session->status !== 'analyzing')
+                <a href="{{ route('scorecard.edit', $session) }}" class="btn-quiet">Sunting</a>
+                @if ($session->status === 'ready_for_review')
+                    <form method="POST" action="{{ route('scorecard.approve', $session) }}" class="inline" x-data
+                          @submit.prevent="if (confirm('Setujui kartu skor ini?\n\nSetelah disetujui, rekaman, transkrip, dan kartu skor sesi ini terkunci. Hanya admin yang bisa membatalkan persetujuan.')) $el.submit()">
+                        @csrf
+                        <button type="submit" class="btn-primary">Setujui</button>
+                    </form>
+                @endif
             @endif
-        @endcan
+            @if ($approved)
+                @can('unapprove', $session)
+                    <form method="POST" action="{{ route('scorecard.unapprove', $session) }}" class="inline" x-data
+                          @submit.prevent="if (confirm('Batalkan persetujuan? Sesi kembali bisa diubah dan perlu disetujui ulang. Suntingan HRD tetap disimpan.')) $el.submit()">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="btn-danger">Batalkan persetujuan</button>
+                    </form>
+                @endcan
+            @endif
+        </div>
     </div>
+
+    @if ($approved)
+        <p class="notice mb-4">Disetujui oleh <span class="font-semibold">{{ $result->approver?->name ?? 'pengguna terhapus' }}</span>
+            pada {{ $result->approved_at?->translatedFormat('d M Y, H:i') }}. Rekaman, transkrip, dan kartu skor sesi ini terkunci.</p>
+    @elseif ($edited && $result->edited_at)
+        <p class="text-sm text-pencil mb-4">Terakhir disunting oleh {{ $result->editor?->name ?? 'pengguna terhapus' }} pada {{ $result->edited_at->translatedFormat('d M Y, H:i') }}. Belum disetujui.</p>
+    @endif
 
     @if ($llmTestOnly)
         <p class="notice mb-4"><span class="font-semibold">Mode data uji.</span> Penyedia LLM yang aktif ({{ config('services.llm.provider') }}, {{ config('services.llm.model') }}) adalah tier gratis yang isinya boleh dibaca pihak penyedia. Hanya sesi bertanda data uji yang bisa diproses; wawancara peserta ditolak sampai penyedia berbayar dipasang (ADR-009).</p>
@@ -96,6 +135,18 @@
                             <span class="text-sm text-pencil">tidak ada bukti — tidak dinilai</span>
                         @endif
                     </div>
+                    @if ($score->edited_by_human)
+                        @php
+                            $aiScore = \App\Models\Score::normalize($score->ai_original ?? [])['score'];
+                            $changed = array_map(fn ($f) => ['score' => 'skor', 'rationale' => 'alasan', 'strengths' => 'kekuatan', 'weaknesses' => 'kelemahan'][$f], $score->changedFields());
+                        @endphp
+                        <p class="mt-1 text-xs text-pencil">
+                            <span class="status status-warn">diubah HRD</span> {{ implode(', ', $changed) }}
+                            @if (in_array('score', $score->changedFields(), true))
+                                · versi AI: {{ $aiScore === null ? 'tidak dinilai' : \App\Support\ScoreScale::format($aiScore).'/10' }}
+                            @endif
+                        </p>
+                    @endif
                     @if ($score->rationale)
                         <p class="text-sm text-ink-soft max-w-prose mt-2">{{ $score->rationale }}</p>
                     @endif
