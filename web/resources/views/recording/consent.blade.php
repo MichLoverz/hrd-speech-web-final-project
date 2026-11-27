@@ -15,7 +15,7 @@
             <blockquote class="border-l-2 border-ink pl-4 my-6 space-y-3">
                 <p>Wawancara ini akan direkam dan ditranskripsikan secara otomatis untuk membantu penilaian. Pemrosesan suara dilakukan di komputer pewawancara; rekaman audio tidak dikirim ke layanan pihak ketiga.</p>
                 <p>Untuk menyusun draf kartu skor, teks transkrip jawaban Anda dikirim ke layanan AI eksternal. Layanan yang dipakai tidak menggunakan data ini untuk melatih modelnya. Kartu skor hanya draf: penilaian akhir tetap dibuat dan disetujui oleh pewawancara.</p>
-                <p>Rekaman suara disimpan paling lama {{ (int) env('RECORDING_RETENTION_DAYS', 30) }} hari lalu dihapus otomatis. Transkrip dan kartu skor disimpan sebagai bagian dari catatan rekrutmen.</p>
+                <p>Rekaman suara disimpan paling lama {{ config('hirenote.recording_retention_days') }} hari lalu dihapus otomatis. Transkrip dan kartu skor disimpan sebagai bagian dari catatan rekrutmen.</p>
                 <p>Kandidat berhak menolak perekaman; dalam hal itu wawancara tetap dapat dilakukan tanpa sistem ini.</p>
             </blockquote>
 

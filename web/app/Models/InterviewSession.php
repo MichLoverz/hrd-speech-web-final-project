@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 class InterviewSession extends Model
 {
@@ -38,6 +40,7 @@ class InterviewSession extends Model
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
             'is_test_data' => 'boolean',
+            'audio_purged_at' => 'datetime',
             'reset_count' => 'integer',
             'scorecard_runs' => 'integer',
         ];
@@ -98,6 +101,37 @@ class InterviewSession extends Model
     public function allowsExternalAi(): bool
     {
         return $this->consents()->whereIn('consent_text_version', Consent::EXTERNAL_AI_VERSIONS)->exists();
+    }
+
+    /** Folder holding every audio file of this session (live PCM/WAV and per-question WAVs). */
+    public function recordingsDir(): string
+    {
+        return "recordings/{$this->id}";
+    }
+
+    /**
+     * The moment the retention period counts from (ADR-013). Finished: when the interview ended.
+     * Still being recorded: the newest audio file, so an old draft recorded today is never
+     * purged mid-interview, while an abandoned recording still expires eventually.
+     */
+    public function audioRetentionStart(): Carbon
+    {
+        if (! in_array($this->status, ['draft', 'recording'], true)) {
+            return $this->ended_at ?? $this->created_at;
+        }
+        $newest = collect(Storage::allFiles($this->recordingsDir()))->map(fn ($f) => Storage::lastModified($f))->max();
+
+        return $newest ? Carbon::createFromTimestamp($newest) : ($this->started_at ?? $this->created_at);
+    }
+
+    /** When this session's audio is (or was due to be) deleted; null = never (test data) or already gone. */
+    public function audioExpiresAt(): ?Carbon
+    {
+        if ($this->is_test_data || $this->audio_purged_at) {
+            return null;
+        }
+
+        return $this->audioRetentionStart()->copy()->addDays((int) config('hirenote.recording_retention_days'));
     }
 
     /** "Ulangi rekaman" left for this user; null = unlimited (admin). ADR-012. */

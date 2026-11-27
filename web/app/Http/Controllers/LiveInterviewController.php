@@ -234,6 +234,7 @@ class LiveInterviewController extends Controller
             $interviewSession->answers()->delete();        // evidence_quotes cascade
             $interviewSession->analysisResult()->delete();
             $interviewSession->increment('reset_count');   // also the next take's id in the ASR stream token
+            $interviewSession->forceFill(['audio_purged_at' => null]);   // a new take is new audio, with its own retention
             $interviewSession->update([
                 'status' => 'draft',
                 'audio_path' => null,

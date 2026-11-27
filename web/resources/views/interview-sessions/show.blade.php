@@ -65,6 +65,14 @@
             @else
                 <div class="mt-1">Belum diminta. Persetujuan dicatat saat sesi dimulai.</div>
             @endif
+            {{-- Retention promise from the consent text (ADR-013). --}}
+            @if ($session->audio_purged_at)
+                <div class="mt-2 text-pencil">Audio dihapus {{ $session->audio_purged_at->translatedFormat('d M Y') }} sesuai masa simpan. Transkrip dan kartu skor tetap ada.</div>
+            @elseif ($session->is_test_data)
+                <div class="mt-2 text-pencil">Data uji: audio tidak dihapus otomatis.</div>
+            @elseif (! in_array($session->status, ['draft'], true) || $session->audio_path)
+                <div class="mt-2 text-pencil">Audio disimpan sampai {{ $session->audioExpiresAt()->translatedFormat('d M Y') }}, lalu dihapus otomatis.</div>
+            @endif
         </div>
         <div>
             <div class="text-pencil">Catatan</div>

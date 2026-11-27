@@ -17,6 +17,12 @@ return [
     // Successful scorecard generations per session (every run is a paid LLM call).
     'max_scorecard_runs' => (int) env('HIRENOTE_MAX_SCORECARD_RUNS', 3),
 
+    // Days a participant session's audio is kept after the interview ends; then `hirenote:purge-audio`
+    // deletes it (ADR-013). The consent text quotes this number, so it is the promise made to the
+    // candidate: raise it BEFORE recording people if their audio is needed longer, never after.
+    // Test-data sessions (read scripts, demos) are exempt: they hold no one's personal data.
+    'recording_retention_days' => max(1, (int) env('RECORDING_RETENTION_DAYS', 30)),
+
     // Extra audio Laravel stores beyond the budget before refusing chunks: covers the
     // pre-roll and the seconds between the service's limit message and the browser stopping.
     'audio_slack_seconds' => 60,

@@ -97,6 +97,14 @@ php artisan serve
 
 Cek: <http://127.0.0.1:8765/health> harus `{"ok": true, ...}`, dan `"auth": true` kalau rahasia sudah dipasang. Alamat service diatur di `web/.env` (`ASR_HTTP_URL`, `ASR_WS_URL`, `ASR_USE_PROMPT`).
 
+**Penghapusan audio otomatis (ADR-013).** Audio sesi peserta dihapus setelah `RECORDING_RETENTION_DAYS` hari (default 30, angka yang sama dengan yang dijanjikan di teks persetujuan). Sesi data uji tidak dihapus. Perintahnya dijadwalkan tiap jam, tetapi scheduler Laravel hanya berjalan kalau dipicu. Pilih salah satu:
+
+- jalankan sendiri sesekali: `php artisan hirenote:purge-audio` (tambahkan `--dry-run` untuk melihat daftarnya tanpa menghapus);
+- biarkan terminal tambahan menjalankan `php artisan schedule:work` selama website menyala;
+- di server: cron `* * * * * cd /path/ke/web && php artisan schedule:run`.
+
+Kalau audio peserta masih dibutuhkan untuk penelitian lebih dari 30 hari, naikkan `RECORDING_RETENTION_DAYS` **sebelum** merekam peserta, jangan sesudahnya.
+
 Batas pemakaian (ADR-012) diatur di `web/.env`: `HIRENOTE_MAX_SESSION_MINUTES` (default 60, durasi audio per rekaman sesi), `HIRENOTE_MAX_RESETS` (default 2, berapa kali "Ulangi rekaman"), dan `HIRENOTE_MAX_SCORECARD_RUNS` (default 3, berapa kali kartu skor dibuat per sesi). Admin tidak terkena batas jumlah.
 
 Perekaman di browser memakai mikrofon lewat `getUserMedia`, yang hanya diizinkan pada `localhost`/`127.0.0.1` atau HTTPS. Untuk mengakses dari HP di jaringan yang sama diperlukan HTTPS lokal (Fase 5).
