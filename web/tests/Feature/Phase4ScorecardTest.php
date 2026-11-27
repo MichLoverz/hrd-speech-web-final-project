@@ -185,6 +185,7 @@ class Phase4ScorecardTest extends TestCase
         $this->assertSame([1200, 400, 'v2', 'full', 'gemini'], [$result->prompt_tokens, $result->completion_tokens, $result->prompt_version, $result->condition, $result->provider]);
         $this->assertSame(7.5, $result->weightedScore(), 'only scored criteria count');
         $this->assertSame('ready_for_review', $this->session->fresh()->status);
+        $this->assertSame(1, $this->session->fresh()->scorecard_runs, 'a successful run counts toward the limit');
     }
 
     public function test_off_step_scores_snap_to_half_points_and_zero_is_a_real_score(): void

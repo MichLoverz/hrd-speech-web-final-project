@@ -6,6 +6,7 @@ use App\Models\Answer;
 use App\Models\InterviewSession;
 use App\Models\Question;
 use App\Models\TranscriptSegment;
+use App\Services\Asr\ServiceAuth;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -99,7 +100,9 @@ class AnswerController extends Controller
             "recordings/{$interviewSession->id}",
             "answer-{$answer->id}.wav",
         );
-        $answer->update(['audio_path' => $path]);
+        // The WAV's own length replaces the duration the browser reported with the transcript (ADR-012).
+        $durationMs = $this->wavDurationMs(Storage::path($path));
+        $answer->update(array_filter(['audio_path' => $path, 'duration_ms' => $durationMs], fn ($v) => $v !== null));
 
         return response()->json(['ok' => true, 'answer_id' => $answer->id, 'audio_path' => $path]);
     }
@@ -125,6 +128,7 @@ class AnswerController extends Controller
 
         try {
             $response = Http::timeout(config('services.asr.timeout'))
+                ->withHeaders(ServiceAuth::headers())
                 ->attach('audio', Storage::get($answer->audio_path), 'answer.wav')
                 ->post(config('services.asr.http').'/asr/transcribe', ['language' => 'id', 'prompt' => $prompt])
                 ->throw()
@@ -179,6 +183,41 @@ class AnswerController extends Controller
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /** Length of a PCM WAV from its header (byte rate) and its data chunk; null if it is not one. */
+    private function wavDurationMs(string $file): ?int
+    {
+        $fh = @fopen($file, 'rb');
+        if (! $fh) {
+            return null;
+        }
+        $head = fread($fh, 12);
+        if (strlen($head) < 12 || substr($head, 0, 4) !== 'RIFF' || substr($head, 8, 4) !== 'WAVE') {
+            fclose($fh);
+
+            return null;
+        }
+        $byteRate = null;
+        // Walk the chunks: browsers and libraries do not always put "data" right after "fmt ".
+        while (($chunk = fread($fh, 8)) !== false && strlen($chunk) === 8) {
+            ['id' => $id, 'size' => $size] = unpack('a4id/Vsize', $chunk);
+            if ($id === 'fmt ') {
+                $fmt = fread($fh, $size + ($size % 2));
+                $byteRate = strlen($fmt) >= 12 ? unpack('V', substr($fmt, 8, 4))[1] : null;
+            } elseif ($id === 'data') {
+                // A streamed WAV may carry a placeholder size; trust what is actually in the file.
+                $dataBytes = min($size, max(0, filesize($file) - ftell($fh)));
+                fclose($fh);
+
+                return $byteRate ? (int) round($dataBytes / $byteRate * 1000) : null;
+            } else {
+                fseek($fh, $size + ($size % 2), SEEK_CUR);
+            }
+        }
+        fclose($fh);
+
+        return null;
+    }
 
     private function assertQuestionBelongsToSession(InterviewSession $session, Question $question): void
     {

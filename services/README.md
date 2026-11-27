@@ -13,6 +13,20 @@ pip install -r requirements.txt
 
 Model faster-whisper diunduh otomatis ke `services/models/` saat pertama dipakai (`small` ≈ 480 MB, `medium` ≈ 1,5 GB). Folder ini di-ignore git.
 
+## Akses dan batas pemakaian (ADR-012)
+
+- Rahasia bersama dengan Laravel ada di `services/.env` (`HIRENOTE_SERVICE_SECRET`, git-ignored, contoh di `.env.example`). Buat dari folder `web/` dengan `php artisan hirenote:asr-secret`.
+- `/asr/stream` butuh `?token=...` yang ditandatangani Laravel per sesi. Token membawa id sesi, nomor take, batas durasi, dan waktu kedaluwarsa. `/asr/transcribe`, `/nlp/embed`, dan `/usage/{sid}` butuh header `X-HireNote-Key`. `/health` tetap terbuka.
+- Durasi audio dihitung dari byte yang benar-benar diterima, per sesi dan per take, dan disimpan di `data/usage.sqlite`. Begitu batas tercapai, service mengirim `{"type":"limit"}` dan membuang audio selanjutnya.
+- Kalau rahasia kosong, semua pengaman mati (khusus pengembangan lokal). `/health` menampilkan `"auth": false`.
+- `cli/ws_client_demo.py` menandatangani token sendiri dari `services/.env` dengan id sesi 0.
+
+Tes (tidak memuat model Whisper, selesai dalam hitungan detik):
+
+```powershell
+.venv\Scripts\python -m unittest discover -s tests -v
+```
+
 ## Menjalankan demo (Fase 2)
 
 ```powershell

@@ -40,17 +40,19 @@ Route::middleware('auth')->group(function () {
         // Live interview: consent -> record -> finish. Answers are written by the recorder JS.
         Route::get('interview-sessions/{interviewSession}/consent', [RecordingController::class, 'consent'])->name('recording.consent');
         Route::post('interview-sessions/{interviewSession}/consent', [RecordingController::class, 'storeConsent'])->name('recording.consent.store');
-        Route::get('interview-sessions/{interviewSession}/record', [RecordingController::class, 'show'])->name('recording.show');
+        // recording-open: only while the session is draft/recording (ADR-012). finish() handles
+        // a finished session itself (idempotent), so it is deliberately not in this list.
+        Route::get('interview-sessions/{interviewSession}/record', [RecordingController::class, 'show'])->name('recording.show')->middleware('recording-open');
         Route::post('interview-sessions/{interviewSession}/finish', [RecordingController::class, 'finish'])->name('recording.finish');
-        Route::put('interview-sessions/{interviewSession}/answers/{question}', [AnswerController::class, 'store'])->name('answers.store');
-        Route::post('interview-sessions/{interviewSession}/answers/{question}/audio', [AnswerController::class, 'audio'])->name('answers.audio');
+        Route::put('interview-sessions/{interviewSession}/answers/{question}', [AnswerController::class, 'store'])->name('answers.store')->middleware('recording-open');
+        Route::post('interview-sessions/{interviewSession}/answers/{question}/audio', [AnswerController::class, 'audio'])->name('answers.audio')->middleware('recording-open');
         Route::post('interview-sessions/{interviewSession}/answers/{question}/retranscribe', [AnswerController::class, 'retranscribe'])->name('answers.retranscribe');
         Route::patch('answers/{answer}/transcript', [AnswerController::class, 'updateTranscript'])->name('answers.transcript');
 
         // Continuous-interview mode (ADR-007): diarization + automatic question tracking, saved as it goes.
-        Route::get('interview-sessions/{interviewSession}/live', [LiveInterviewController::class, 'show'])->name('live.show');
-        Route::post('interview-sessions/{interviewSession}/live/segments', [LiveInterviewController::class, 'segments'])->name('live.segments');
-        Route::post('interview-sessions/{interviewSession}/live/audio', [LiveInterviewController::class, 'audio'])->name('live.audio');
+        Route::get('interview-sessions/{interviewSession}/live', [LiveInterviewController::class, 'show'])->name('live.show')->middleware('recording-open');
+        Route::post('interview-sessions/{interviewSession}/live/segments', [LiveInterviewController::class, 'segments'])->name('live.segments')->middleware('recording-open');
+        Route::post('interview-sessions/{interviewSession}/live/audio', [LiveInterviewController::class, 'audio'])->name('live.audio')->middleware('recording-open');
         Route::post('interview-sessions/{interviewSession}/live/finish', [LiveInterviewController::class, 'finish'])->name('live.finish');
         Route::post('interview-sessions/{interviewSession}/live/rebuild', [LiveInterviewController::class, 'rebuild'])->name('live.rebuild');
         Route::post('interview-sessions/{interviewSession}/live/reset', [LiveInterviewController::class, 'reset'])->name('live.reset');

@@ -2,6 +2,7 @@
 
 namespace App\Services\Nlp;
 
+use App\Services\Asr\ServiceAuth;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
@@ -29,6 +30,7 @@ class EmbeddingClient
         foreach (array_chunk(array_values($texts), self::BATCH) as $batch) {
             try {
                 $response = Http::timeout(config('services.nlp.timeout'))
+                    ->withHeaders(ServiceAuth::headers())
                     ->acceptJson()
                     ->post(config('services.nlp.http').'/nlp/embed', [
                         'texts' => $batch,

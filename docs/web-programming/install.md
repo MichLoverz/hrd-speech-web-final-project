@@ -74,7 +74,13 @@ py -3.12 -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 python scripts/download_models.py      # model speaker embedding untuk pembedaan suara
+
+# rahasia bersama Laravel <-> service (ADR-012): ditulis ke web/.env dan services/.env sekaligus
+cd ..\web
+php artisan hirenote:asr-secret
 ```
+
+Tanpa langkah terakhir semuanya tetap jalan, tetapi tanpa pengaman: siapa pun yang tahu alamat WebSocket bisa memakai service. Untuk server yang bisa diakses dari luar, langkah ini wajib. Ganti rahasianya dengan `php artisan hirenote:asr-secret --rotate`.
 
 Setiap kali (dua terminal):
 
@@ -89,7 +95,9 @@ cd web
 php artisan serve
 ```
 
-Cek: <http://127.0.0.1:8765/health> harus `{"ok": true, ...}`. Alamat service diatur di `web/.env` (`ASR_HTTP_URL`, `ASR_WS_URL`, `ASR_USE_PROMPT`).
+Cek: <http://127.0.0.1:8765/health> harus `{"ok": true, ...}`, dan `"auth": true` kalau rahasia sudah dipasang. Alamat service diatur di `web/.env` (`ASR_HTTP_URL`, `ASR_WS_URL`, `ASR_USE_PROMPT`).
+
+Batas pemakaian (ADR-012) diatur di `web/.env`: `HIRENOTE_MAX_SESSION_MINUTES` (default 60, durasi audio per rekaman sesi), `HIRENOTE_MAX_RESETS` (default 2, berapa kali "Ulangi rekaman"), dan `HIRENOTE_MAX_SCORECARD_RUNS` (default 3, berapa kali kartu skor dibuat per sesi). Admin tidak terkena batas jumlah.
 
 Perekaman di browser memakai mikrofon lewat `getUserMedia`, yang hanya diizinkan pada `localhost`/`127.0.0.1` atau HTTPS. Untuk mengakses dari HP di jaringan yang sama diperlukan HTTPS lokal (Fase 5).
 

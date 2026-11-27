@@ -32,6 +32,10 @@ class ScorecardController extends Controller
         if ($why = $generator->refusal($interviewSession)) {
             return back()->with('status', $why);
         }
+        // Every run is a paid LLM call (ADR-012). Counted on success, in the generator.
+        if ($interviewSession->scorecardRunsLeft($request->user()) === 0) {
+            return back()->with('status', 'Batas pembuatan kartu skor untuk sesi ini ('.config('hirenote.max_scorecard_runs').' kali) sudah habis. Sunting draf yang ada, atau hubungi admin.');
+        }
 
         $condition = in_array($request->input('condition'), ScorecardPrompt::CONDITIONS, true)
             ? $request->input('condition')

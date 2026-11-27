@@ -21,11 +21,15 @@
             @endif
         @endcan
         @can('update', $session)
-            @if (! in_array($session->status, ['draft', 'approved'], true))
+            @php $resetsLeft = $session->resetsLeft(auth()->user()); @endphp
+            @if (! in_array($session->status, ['draft', 'approved'], true) && $resetsLeft === 0)
+                <span class="text-sm text-pencil">Jatah ulangi rekaman habis</span>
+            @elseif (! in_array($session->status, ['draft', 'approved'], true))
                 @php
                     $segmentCount = $session->transcriptSegments->count();
                     $ratedBy = $session->manualAssessments->count();
                     $warn = 'Hapus seluruh rekaman sesi ini?'
+                        .($resetsLeft !== null ? "\n\nSisa jatah ulangi rekaman untuk sesi ini: {$resetsLeft} kali (termasuk yang ini)." : '')
                         ."\n\n".'Yang dihapus: '.$segmentCount.' segmen transkrip, '.$session->answers->count().' jawaban, dan berkas audionya.'
                         ."\n".'Yang tetap: persetujuan dan penilaian manual.'
                         .($ratedBy ? "\n\nPERHATIAN: sudah ada {$ratedBy} penilaian manual untuk rekaman ini. Penilaian itu tidak ikut terhapus dan akan mengacu ke rekaman yang sudah tidak ada." : '')

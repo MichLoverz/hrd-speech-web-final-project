@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\InterviewSession;
 use App\Models\TranscriptSegment;
 use App\Services\AnswerBuilder;
+use App\Services\Asr\ServiceAuth;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -45,12 +46,13 @@ class LiveInterviewController extends Controller
             'questions' => $questions,
             'lastSeq' => $lastSeq,
             'asr' => [
-                'ws' => config('services.asr.ws'),
+                'ws' => ServiceAuth::streamUrl($interviewSession),
                 'http' => config('services.asr.public_http'),
                 'use_prompt' => config('services.asr.use_prompt'),
                 'language' => 'id',
                 'trigger_phrases' => config('services.asr.trigger_phrases'),
             ],
+            'maxMinutes' => intdiv(ServiceAuth::maxMs($interviewSession), 60_000),
         ]);
     }
 
@@ -129,15 +131,30 @@ class LiveInterviewController extends Controller
         $path = $this->pcmPath($interviewSession);
         Storage::makeDirectory(dirname($path));
         $full = Storage::path($path);
+
+        // Same budget as the ASR service (16 kHz int16 = 32 bytes per ms), plus slack for the
+        // seconds between the service's limit message and the browser stopping.
+        $maxBytes = (ServiceAuth::maxMs($interviewSession) + config('hirenote.audio_slack_seconds') * 1000) * 32;
+        clearstatcache(true, $full);
+        if ((is_file($full) ? filesize($full) : 0) + strlen($bytes) > $maxBytes) {
+            return response()->json(['message' => 'Batas durasi rekaman sesi ini tercapai; audio tidak disimpan lagi. Akhiri wawancara.'], 413);
+        }
         file_put_contents($full, $bytes, FILE_APPEND | LOCK_EX);
 
         return response()->json(['ok' => true, 'bytes' => filesize($full)]);
     }
 
-    /** End of interview: wrap PCM into a WAV, derive answers, mark ready for review. */
+    /**
+     * End of interview: wrap PCM into a WAV, derive answers, mark ready for review.
+     * Idempotent: a retry after a lost response must not fail or change a finished session.
+     */
     public function finish(Request $request, InterviewSession $interviewSession, AnswerBuilder $builder): JsonResponse
     {
         $this->authorize('update', $interviewSession);
+
+        if (! in_array($interviewSession->status, ['draft', 'recording'], true)) {
+            return response()->json(['ok' => true, 'already_finished' => true, 'redirect' => route('interview-sessions.show', $interviewSession)]);
+        }
 
         $data = $request->validate([
             'asr_model' => ['nullable', 'string', 'max:64'],
@@ -145,14 +162,20 @@ class LiveInterviewController extends Controller
             'duration_ms' => ['nullable', 'integer', 'min:0'],
         ]);
 
+        // Duration is measured here, never taken from the browser: from the stored audio, or when
+        // no audio arrived, from the last transcript segment. The client's number is ignored.
         $pcm = $this->pcmPath($interviewSession);
         $audioPath = null;
-        $durationMs = $data['duration_ms'] ?? null;
+        $durationMs = null;
         if (Storage::exists($pcm)) {
             $audioPath = "recordings/{$interviewSession->id}/session.wav";
             $this->wrapPcmAsWav(Storage::path($pcm), Storage::path($audioPath), 16000);
             Storage::delete($pcm);
-            $durationMs = $durationMs ?? (int) ((Storage::size($audioPath) - 44) / 2 / 16000 * 1000);
+            $durationMs = (int) ((Storage::size($audioPath) - 44) / 2 / 16000 * 1000);
+        } elseif ($interviewSession->audio_path && Storage::exists($interviewSession->audio_path)) {
+            $durationMs = $interviewSession->audio_duration_ms;
+        } else {
+            $durationMs = $interviewSession->transcriptSegments()->max('end_ms');
         }
 
         $interviewSession->update([
@@ -193,6 +216,9 @@ class LiveInterviewController extends Controller
     {
         $this->authorize('update', $interviewSession);
         abort_if($interviewSession->status === 'approved', 403, 'Sesi yang sudah disetujui tidak bisa direkam ulang.');
+        if ($interviewSession->resetsLeft(request()->user()) === 0) {
+            return back()->with('status', 'Batas "Ulangi rekaman" untuk sesi ini ('.config('hirenote.max_resets').' kali) sudah habis. Hubungi admin bila rekaman memang perlu diulang.');
+        }
 
         $answerIds = $interviewSession->answers()->pluck('id')->all();
         $segmentQuery = fn () => TranscriptSegment::where(function ($q) use ($interviewSession, $answerIds) {
@@ -207,6 +233,7 @@ class LiveInterviewController extends Controller
             $segmentQuery()->delete();
             $interviewSession->answers()->delete();        // evidence_quotes cascade
             $interviewSession->analysisResult()->delete();
+            $interviewSession->increment('reset_count');   // also the next take's id in the ASR stream token
             $interviewSession->update([
                 'status' => 'draft',
                 'audio_path' => null,

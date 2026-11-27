@@ -39,6 +39,12 @@ return [
         // Send the question text as Whisper's initial_prompt (contextual biasing). Switchable for experiments.
         'use_prompt' => (bool) env('ASR_USE_PROMPT', true),
         'timeout' => (int) env('ASR_HTTP_TIMEOUT', 300),
+        // Shared with the service (HIRENOTE_SERVICE_SECRET in services/.env), ADR-012: signs the per-session
+        // stream token the browser connects with, and is sent as X-HireNote-Key on server-to-server calls.
+        // Empty = no tokens, no key: local development only. `php artisan hirenote:asr-secret` sets both sides.
+        'secret' => env('ASR_SECRET'),
+        // How long a recording page's token stays usable for (re)connecting. Reloading the page issues a new one.
+        'token_ttl_minutes' => (int) env('ASR_TOKEN_TTL_MINUTES', 240),
         // Phrases the interviewer can say to move to the next question (continuous mode).
         // Matched fuzzily on the interviewer's transcript; the question text itself is matched too.
         'trigger_phrases' => array_values(array_filter(array_map('trim', explode('|', env('ASR_TRIGGER_PHRASES',

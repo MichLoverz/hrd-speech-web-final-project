@@ -17,9 +17,11 @@
         $approved = $session->isApproved() && $result?->status === 'approved';
         $edited = $result?->status === 'edited';
         $canReview = $hasScores && $canSeeAi && auth()->user()->can('review', $session);
-        $regenWarn = $edited
+        $runsLeft = $session->scorecardRunsLeft(auth()->user());
+        $regenWarn = ($edited
             ? 'Buat ulang kartu skor? Semua suntingan HRD pada kartu skor ini akan hilang dan diganti draf AI yang baru.'
-            : 'Buat ulang kartu skor? Draf saat ini akan diganti.';
+            : 'Buat ulang kartu skor? Draf saat ini akan diganti.')
+            .($runsLeft !== null ? "\n\nSisa jatah pembuatan untuk sesi ini: {$runsLeft} kali (termasuk yang ini)." : '');
     @endphp
     <div class="flex flex-wrap items-baseline justify-between gap-3 mb-2">
         <h2>Kartu skor AI
@@ -29,6 +31,8 @@
             @can('update', $session)
                 @if ($session->status === 'analyzing')
                     <span class="status status-active">Sedang dibuat…</span>
+                @elseif (! $approved && ! $scorecardRefusal && $runsLeft === 0)
+                    <span class="text-sm text-pencil">Jatah pembuatan kartu skor habis</span>
                 @elseif (! $approved && ! $scorecardRefusal)
                     <form method="POST" action="{{ route('scorecard.store', $session) }}" class="inline"
                           @if ($hasScores) x-data @submit.prevent="if (confirm(@js($regenWarn))) $el.submit()" @endif>

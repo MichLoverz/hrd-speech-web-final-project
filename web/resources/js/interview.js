@@ -65,7 +65,9 @@ export default function interview(opts) {
                 await this.openSocket();
             } catch (e) {
                 this.serviceOk = false;
-                this.errorMessage = 'Layanan transkripsi tidak tersambung. Audio tetap direkam dan disimpan; transkrip bisa dibuat dari rekaman setelah selesai.';
+                this.errorMessage = e.refused
+                    ? `Layanan transkripsi menolak sambungan: ${e.message} Audio tetap direkam dan disimpan.`
+                    : 'Layanan transkripsi tidak tersambung. Audio tetap direkam dan disimpan; transkrip bisa dibuat dari rekaman setelah selesai.';
             }
             this._startedAt = Date.now();
             this._timer = setInterval(() => { this.elapsed = Math.round((Date.now() - this._startedAt) / 1000); }, 500);
@@ -91,6 +93,10 @@ export default function interview(opts) {
                         this.models = `${msg.partial_model} → ${msg.final_model}`;
                         this.speakerModel = msg.speaker_model || '';
                         resolve(); return;
+                    }
+                    if (!ready && msg.code === 'unauthorized') {
+                        // Token missing/expired (ADR-012): say why instead of a generic "not connected".
+                        reject(Object.assign(new Error(msg.message), { refused: true })); return;
                     }
                     this.onEvent(msg);
                 };
@@ -142,6 +148,10 @@ export default function interview(opts) {
                 this.activeQuestionId = msg.question_id; this.activeReason = msg.reason; this.activeScore = msg.score;
             } else if (msg.type === 'done') {
                 if (this._doneResolve) this._doneResolve(msg.stats);
+            } else if (msg.type === 'limit') {
+                // Session audio budget used up (ADR-012): the service drops further audio, so end cleanly.
+                this.errorMessage = msg.message;
+                this.finish();
             } else if (msg.type === 'error') {
                 this.errorMessage = `Layanan transkripsi: ${msg.message}`;
             }
@@ -194,6 +204,12 @@ export default function interview(opts) {
             const bytes = concatPcm(chunks);
             try {
                 const r = await fetch(this.routes.audio, { method: 'POST', headers: { 'X-CSRF-TOKEN': this.csrf, 'Content-Type': 'application/octet-stream' }, body: bytes });
+                if (r.status === 413) {
+                    // Over the session's audio budget (ADR-012): retrying cannot succeed, so drop it and end.
+                    this.errorMessage = (await r.json().catch(() => ({}))).message || 'Batas durasi rekaman tercapai.';
+                    if (this.state === 'live') this.finish();
+                    return;
+                }
                 if (!r.ok) throw new Error(`HTTP ${r.status}`);
                 this.savedAudioBytes += bytes.byteLength; this.saveError = '';
             } catch (e) {

@@ -72,6 +72,7 @@
                     <span x-text="statusLabel()"></span>
                 </span>
                 <span x-show="state === 'listening'" class="tabular-nums text-ink-soft" x-text="elapsed + ' s'"></span>
+                <span x-show="state === 'listening'" class="text-sm text-pencil">(sesi maks {{ $maxMinutes }} menit)</span>
                 <span x-show="state === 'listening'" class="inline-flex items-center gap-2 text-pencil">
                     <span>mic</span>
                     <span class="inline-block w-24 h-1.5 bg-rule rounded-full overflow-hidden"><span class="block h-full bg-ink" :style="'width:' + levelPct + '%'"></span></span>

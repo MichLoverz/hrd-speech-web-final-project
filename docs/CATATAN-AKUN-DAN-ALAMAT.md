@@ -27,6 +27,7 @@ Nama tampilan: Admin HireNote, Dewi Anggraini (HRD), Bagus Prasetyo (pewawancara
 | Layanan | Variabel di `web/.env` | Catatan |
 |---|---|---|
 | Gemini API, tier gratis (Fase 4, **hanya untuk data uji**) | `LLM_API_KEY` dengan `LLM_PROVIDER=gemini` | buat di <https://aistudio.google.com> → *Get API key*. Cek dengan `php artisan llm:ping`. Jangan tempel key di chat |
+| Rahasia bersama Laravel ↔ service ASR (ADR-012) | `ASR_SECRET` di `web/.env` = `HIRENOTE_SERVICE_SECRET` di `services/.env` | dibuat acak oleh `php artisan hirenote:asr-secret`; tidak perlu dicatat atau dilihat. Kalau bocor: `--rotate`, lalu restart uvicorn dan `php artisan serve` |
 | OpenRouter (eksperimen dan data peserta, berbayar) | `LLM_API_KEY` dengan `LLM_PROVIDER=openrouter`, `LLM_BASE_URL=https://openrouter.ai/api/v1`, `LLM_TEST_DATA_ONLY=false` | belum dibuat; top-up ±$10 menjelang eksperimen (ADR-009). `.env` sudah di-ignore git |
 
 ## Model lokal yang harus ada (`services/models/`, git-ignored)

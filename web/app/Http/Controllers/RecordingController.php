@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Consent;
 use App\Models\InterviewSession;
+use App\Services\Asr\ServiceAuth;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -89,11 +90,12 @@ class RecordingController extends Controller
             'session' => $interviewSession,
             'questions' => $questions,
             'asr' => [
-                'ws' => config('services.asr.ws'),
+                'ws' => ServiceAuth::streamUrl($interviewSession),
                 'http' => config('services.asr.public_http'),
                 'use_prompt' => config('services.asr.use_prompt'),
                 'language' => 'id',
             ],
+            'maxMinutes' => intdiv(ServiceAuth::maxMs($interviewSession), 60_000),
         ]);
     }
 

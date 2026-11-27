@@ -36,5 +36,10 @@
         <env name="ASR_HTTP_URL" value="http://127.0.0.1:8765" force="true"/>
         <env name="ASR_WS_URL" value="ws://127.0.0.1:8765/asr/stream" force="true"/>
         <env name="ASR_PUBLIC_HTTP_URL" value="http://127.0.0.1:8765" force="true"/>
+        <!-- Tests that need the shared secret or other limits set them explicitly (ADR-012). -->
+        <env name="ASR_SECRET" value="" force="true"/>
+        <env name="HIRENOTE_MAX_SESSION_MINUTES" value="60" force="true"/>
+        <env name="HIRENOTE_MAX_RESETS" value="2" force="true"/>
+        <env name="HIRENOTE_MAX_SCORECARD_RUNS" value="3" force="true"/>
     </php>
 </phpunit>

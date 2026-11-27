@@ -7,6 +7,8 @@ web/storage/app/private/cvs/
 # ASR service
 services/.venv/
 services/models/
+# Shared secret with Laravel (ADR-012); services/.env.example shows the format
+services/.env
 # Downloaded evaluation corpora (FLEURS test split is ~450 MB)
 services/data/
 services/__pycache__/

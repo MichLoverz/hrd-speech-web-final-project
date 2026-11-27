@@ -45,6 +45,15 @@ Dihasilkan dari `php artisan route:list --except-vendor` pada 2026-09-21 (akhir 
 | DELETE | `/interview-sessions/{id}` | `interview-sessions.destroy` | `@destroy` | policy `delete` | Hapus, hanya status `draft` |
 | POST | `/interview-sessions/{id}/manual-assessment` | `manual-assessments.save` | `ManualAssessmentController@save` | policy `view` sesi | Simpan draf / kirim penilaian manual (skor 1–5 per kriteria); terkunci setelah dikirim |
 
+## Perekaman: dua middleware penjaga (ditambahkan 2026-11-25, ADR-012)
+
+Route perekaman (Fase 3/3b) belum dicantumkan satu per satu di dokumen ini. Yang penting untuk aksesnya:
+
+- `recording-open` (`EnsureSessionIsRecording`) ada di `recording.show`, `answers.store`, `answers.audio`, `live.show`, `live.segments`, dan `live.audio`. Route ini hanya menerima data saat sesi berstatus `draft`/`recording`. Halaman diarahkan kembali dengan pesan, permintaan JSON/POST mendapat 409.
+- `live.finish` idempoten: kalau sesi sudah selesai, hasilnya `{"ok": true, "already_finished": true}` tanpa perubahan.
+- `live.reset` dibatasi `HIRENOTE_MAX_RESETS` (default 2, admin bebas).
+- Halaman rekaman menerima URL WebSocket yang sudah berisi token sesi (`ServiceAuth::streamUrl`).
+
 ## Kartu skor AI (Fase 4, ditambahkan 2026-11-25, ADR-010/011)
 
 Route rekaman, transkrip, label segmen, dan kartu skor berada dalam grup middleware `not-approved` (`EnsureSessionNotApproved`): setelah kartu skor disetujui, semuanya ditolak (halaman diarahkan kembali dengan alasan, JSON mendapat 409).

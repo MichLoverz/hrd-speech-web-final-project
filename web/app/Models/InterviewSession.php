@@ -38,6 +38,8 @@ class InterviewSession extends Model
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
             'is_test_data' => 'boolean',
+            'reset_count' => 'integer',
+            'scorecard_runs' => 'integer',
         ];
     }
 
@@ -96,6 +98,18 @@ class InterviewSession extends Model
     public function allowsExternalAi(): bool
     {
         return $this->consents()->whereIn('consent_text_version', Consent::EXTERNAL_AI_VERSIONS)->exists();
+    }
+
+    /** "Ulangi rekaman" left for this user; null = unlimited (admin). ADR-012. */
+    public function resetsLeft(User $user): ?int
+    {
+        return $user->isAdmin() ? null : max(0, (int) config('hirenote.max_resets') - (int) $this->reset_count);
+    }
+
+    /** Scorecard generations left for this user; null = unlimited (admin). ADR-012. */
+    public function scorecardRunsLeft(User $user): ?int
+    {
+        return $user->isAdmin() ? null : max(0, (int) config('hirenote.max_scorecard_runs') - (int) $this->scorecard_runs);
     }
 
     /** An approved session is a finished record: nothing about its recording, transcript or scorecard changes. */

@@ -50,6 +50,7 @@
             <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
                 <span class="status" :class="{ 'status-active': isLive, 'status-warn': state === 'error', 'status-done': state === 'done' }"><span x-text="statusLabel()"></span></span>
                 <span x-show="isLive" class="tabular-nums text-ink-soft" x-text="Math.floor(elapsed / 60) + ':' + String(elapsed % 60).padStart(2, '0')"></span>
+                <span x-show="isLive" class="text-sm text-pencil">/ maks {{ $maxMinutes }} menit</span>
                 <span x-show="isLive" class="inline-flex items-center gap-2 text-pencil">
                     <span>mic</span>
                     <span class="inline-block w-24 h-1.5 bg-rule rounded-full overflow-hidden"><span class="block h-full bg-ink" :style="'width:' + levelPct + '%'"></span></span>

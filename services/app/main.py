@@ -3,8 +3,11 @@ HireNote services: real-time ASR over WebSocket (+ file transcription over HTTP)
 
 Run:  uvicorn app.main:app --host 127.0.0.1 --port 8765
 
-WebSocket protocol  (/asr/stream)
----------------------------------
+WebSocket protocol  (/asr/stream?token=<stream token>)
+-----------------------------------------------------
+The token is signed by Laravel for one session (app/security.py, ADR-012). Without a
+valid one the server sends {"type":"error","code":"unauthorized"} and closes (4401).
+
 client -> server
   text  {"type":"start", "language":"id", "prompt":"<question text or empty>", "use_prompt":true}
         per-question mode (phase 3): one question, no diarization
@@ -24,6 +27,8 @@ server -> client
   text  {"type":"speaker_relabel", "labels":{"<segment_id>":"interviewer|candidate", ...}}
         sent once after stop, when re-clustering all embeddings changed some online labels
   text  {"type":"done", "stats":{...}}
+  text  {"type":"limit", "used_ms":.., "max_ms":.., "message":..}
+        the session's audio budget is used up: later audio is dropped; the client should stop
   text  {"type":"error", "message":...}
 
 The 8-byte client timestamp prefix lets the browser compute end-to-end
@@ -34,6 +39,9 @@ Models are loaded once at startup and shared; each connection gets its own
 StreamingTranscriber (VAD state + buffers). Inference runs in the
 transcriber's worker threads; events are handed to the asyncio loop with
 call_soon_threadsafe.
+
+Server-to-server endpoints (/asr/transcribe, /nlp/embed, /usage/{sid}) require the
+shared secret in the X-HireNote-Key header when one is configured.
 
 NLP  (POST /nlp/embed, phase 4)
 -------------------------------
@@ -53,7 +61,7 @@ import time
 from contextlib import asynccontextmanager
 
 import numpy as np
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -63,9 +71,25 @@ from app.asr.questions import DEFAULT_TRIGGER_PHRASES, QuestionTracker
 from app.asr.streamer import StreamingTranscriber, TranscriptEvent
 from app.config import DEFAULT, AsrConfig, SAMPLE_RATE
 from app.nlp.embedder import DEFAULT_EMBED_MODEL, get_embedder, loaded_models
+from app.security import KEY_HEADER, Claims, TokenError, UsageLedger, default_ledger_path, key_ok, load_secret, verify_token
 
 ENGINES: dict[str, WhisperEngine] = {}
 CONFIG: AsrConfig = DEFAULT
+SECRET: str = load_secret()
+_LEDGER: UsageLedger | None = None
+
+
+def ledger() -> UsageLedger:
+    """Opened on first use, so tests and tools that never stream audio create no database."""
+    global _LEDGER
+    if _LEDGER is None:
+        _LEDGER = UsageLedger(default_ledger_path())
+    return _LEDGER
+
+
+def require_key(x_hirenote_key: str | None = Header(default=None)) -> None:
+    if not key_ok(x_hirenote_key, SECRET):
+        raise HTTPException(status_code=401, detail=f"missing or wrong {KEY_HEADER}")
 
 
 @asynccontextmanager
@@ -76,8 +100,12 @@ async def lifespan(_app: FastAPI):
         ENGINES["partial"] = WhisperEngine(CONFIG, model_size=CONFIG.partial_model_size)
     print(f"[asr] models loaded in {time.time() - t0:.1f}s: "
           f"final={ENGINES['final'].name} partial={ENGINES.get('partial', ENGINES['final']).name}")
+    if not SECRET:
+        print(f"[auth] WARNING: {KEY_HEADER}/stream tokens are OFF (HIRENOTE_SERVICE_SECRET not set). Local development only.")
     yield
     ENGINES.clear()
+    if _LEDGER is not None:
+        _LEDGER.close()
 
 
 app = FastAPI(title="HireNote services", lifespan=lifespan)
@@ -98,6 +126,7 @@ def health() -> dict:
         "config": CONFIG.to_dict(),
         "embed_model_default": DEFAULT_EMBED_MODEL,
         "embed_models_loaded": loaded_models(),
+        "auth": bool(SECRET),
     }
 
 
@@ -119,6 +148,16 @@ def _make_transcriber(on_event, *, language: str | None, prompt: str | None,
 @app.websocket("/asr/stream")
 async def asr_stream(ws: WebSocket) -> None:
     await ws.accept()
+    # Accept first, then refuse with a readable reason: a browser cannot read why a handshake failed.
+    claims: Claims | None = None
+    if SECRET:
+        try:
+            claims = verify_token(ws.query_params.get("token"), SECRET)
+        except TokenError as e:
+            await ws.send_text(json.dumps({"type": "error", "code": "unauthorized", "message": str(e)}))
+            await ws.close(code=4401)
+            return
+    limit_sent = False
     loop = asyncio.get_running_loop()
     outbox: asyncio.Queue[dict] = asyncio.Queue()
 
@@ -147,6 +186,20 @@ async def asr_stream(ws: WebSocket) -> None:
                     continue
                 received_at = time.time()
                 raw = message["bytes"]
+                if claims is not None:
+                    # Budget is counted from the bytes that arrived, never from what the client says.
+                    # Once over, everything after is dropped for the rest of this connection.
+                    chunk_ms = max(0, len(raw) - 8) // 2 * 1000 // SAMPLE_RATE
+                    if limit_sent or ledger().used(claims.sid, claims.take) + chunk_ms > claims.max_ms:
+                        if not limit_sent:
+                            limit_sent = True
+                            await outbox.put({
+                                "type": "limit", "used_ms": ledger().used(claims.sid, claims.take), "max_ms": claims.max_ms,
+                                "message": f"Batas durasi rekaman sesi ini ({claims.max_ms // 60000} menit) tercapai. "
+                                           "Audio berikutnya tidak ditranskripsi; akhiri wawancara.",
+                            })
+                        continue
+                    ledger().add(claims.sid, claims.take, chunk_ms)
                 client_ms = struct.unpack("<d", raw[:8])[0] if len(raw) >= 8 else None
                 pcm = np.frombuffer(raw[8:], dtype=np.int16).astype(np.float32) / 32768.0
                 # VAD + scheduling is cheap, but keep the event loop free anyway.
@@ -220,11 +273,13 @@ async def asr_stream(ws: WebSocket) -> None:
     finally:
         if transcriber is not None:
             transcriber.close()
+        if claims is not None:
+            ledger().flush()
         await outbox.put(None)
         await send_task
 
 
-@app.post("/asr/transcribe")
+@app.post("/asr/transcribe", dependencies=[Depends(require_key)])
 async def transcribe_file(
     audio: UploadFile = File(...),
     language: str = Form("id"),
@@ -276,7 +331,13 @@ class EmbedRequest(BaseModel):
     model: str | None = None                                      # None = HIRENOTE_EMBED_MODEL
 
 
-@app.post("/nlp/embed")
+@app.get("/usage/{sid}", dependencies=[Depends(require_key)])
+def usage(sid: int) -> dict:
+    """Audio milliseconds this service actually received for a session, per take (for quota counting)."""
+    return ledger().session(sid)
+
+
+@app.post("/nlp/embed", dependencies=[Depends(require_key)])
 def nlp_embed(req: EmbedRequest) -> dict:
     """Plain def: FastAPI runs it in the thread pool, so a slow embedding never blocks the WebSocket loop."""
     try:

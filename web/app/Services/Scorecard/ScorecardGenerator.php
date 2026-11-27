@@ -102,6 +102,7 @@ class ScorecardGenerator
                 }
             }
             $session->update(['status' => 'ready_for_review']);
+            $session->increment('scorecard_runs');   // usage limit (ADR-012); failed runs never reach this line
 
             return $result;
         });

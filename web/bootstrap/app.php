@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureUserHasRole::class,
             'not-approved' => \App\Http\Middleware\EnsureSessionNotApproved::class,
+            'recording-open' => \App\Http\Middleware\EnsureSessionIsRecording::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

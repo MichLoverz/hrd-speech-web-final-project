@@ -22,6 +22,7 @@ import websockets
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.config import SAMPLE_RATE      # noqa: E402
+from app.security import load_secret, sign_token   # noqa: E402
 from file_demo import load_mono_16k     # noqa: E402
 
 
@@ -40,7 +41,15 @@ async def main() -> None:
     chunk = int(SAMPLE_RATE * a.chunk_ms / 1000)
     e2e: list[int] = []
 
-    async with websockets.connect(a.url, max_size=None) as ws:
+    # With a secret in services/.env the service wants a stream token (ADR-012). Session id 0 is
+    # reserved for these CLI runs, so their usage never mixes with a real session's budget.
+    url = a.url
+    secret = load_secret()
+    if secret and "token=" not in url:
+        token = sign_token({"sid": 0, "take": 0, "max_ms": 4 * 3_600_000, "exp": int(time.time()) + 3600}, secret)
+        url += ("&" if "?" in url else "?") + f"token={token}"
+
+    async with websockets.connect(url, max_size=None) as ws:
         start = {"type": "start", "language": None if a.language == "auto" else a.language, "prompt": a.prompt}
         if a.questions:
             start.update({"mode": "interview", "questions": json.load(open(a.questions, encoding="utf-8"))})

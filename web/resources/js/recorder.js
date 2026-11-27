@@ -106,9 +106,11 @@ export default function recorder(opts) {
             try {
                 await this.openSocket();
             } catch (e) {
-                // ASR down: keep recording locally so the answer is not lost; transcript can be made later.
+                // ASR down or refused: keep recording locally so the answer is not lost; transcript can be made later.
                 this.serviceOk = false;
-                this.errorMessage = 'Layanan transkripsi tidak tersambung. Audio tetap direkam; transkrip bisa dibuat ulang dari rekaman setelah selesai.';
+                this.errorMessage = e.refused
+                    ? `Layanan transkripsi menolak sambungan: ${e.message} Audio tetap direkam.`
+                    : 'Layanan transkripsi tidak tersambung. Audio tetap direkam; transkrip bisa dibuat ulang dari rekaman setelah selesai.';
             }
 
             this._startedAt = Date.now();
@@ -132,6 +134,10 @@ export default function recorder(opts) {
                 ws.onmessage = (ev) => {
                     const msg = JSON.parse(ev.data);
                     if (msg.type === 'ready') { ready = true; this.models = `${msg.partial_model} → ${msg.final_model}`; resolve(); return; }
+                    if (!ready && msg.code === 'unauthorized') {
+                        // Token missing/expired (ADR-012): say why instead of a generic "not connected".
+                        reject(Object.assign(new Error(msg.message), { refused: true })); return;
+                    }
                     this.onEvent(msg);
                 };
                 ws.onerror = () => { if (!ready) reject(new Error('ws error')); };
@@ -178,6 +184,10 @@ export default function recorder(opts) {
             } else if (msg.type === 'done') {
                 this.stats = msg.stats;
                 if (this._doneResolve) this._doneResolve();
+            } else if (msg.type === 'limit') {
+                // Session audio budget used up (ADR-012): save this answer and stop.
+                this.errorMessage = msg.message;
+                this.stop();
             } else if (msg.type === 'error') {
                 this.errorMessage = `Layanan transkripsi: ${msg.message}`;
             }
