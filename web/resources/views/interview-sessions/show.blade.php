@@ -14,7 +14,9 @@
         @endif
         <x-status :value="$session->status" class="mr-2" />
         @can('update', $session)
-            @if ($session->status === 'draft')
+            @if ($quotaRefusal)
+                <a href="{{ route('plans.index') }}" class="btn-quiet">Kuota habis — lihat paket</a>
+            @elseif ($session->status === 'draft')
                 <a href="{{ route('recording.consent', $session) }}" class="btn-primary">Mulai wawancara</a>
             @elseif ($session->status === 'recording')
                 <a href="{{ route($session->recording_mode === 'question' ? 'recording.show' : 'live.show', $session) }}" class="btn-primary">Lanjutkan wawancara</a>
@@ -48,6 +50,10 @@
             @endif
         @endcan
     </x-slot:actions>
+
+    @if ($quotaRefusal)
+        <p class="notice mb-6">{{ $quotaRefusal }}</p>
+    @endif
 
     <div class="sheet-section grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
         <div>

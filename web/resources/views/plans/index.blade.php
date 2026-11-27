@@ -1,12 +1,34 @@
-{{-- Plans page (Venture Creation). Display only: prices are a draft and nothing is charged or enforced yet. --}}
+{{-- Plans page (Venture Creation). Prices are a draft and nothing is charged; the limits are enforced (ADR-015). --}}
 @php
     $plans = config('plans.plans');
     $perMonth = fn (array $p) => $p['period'] === 'per tahun' ? intdiv($p['price'], 12) : null;
+    $quota = app(\App\Services\Billing\Quota::class);
+    $me = auth()->user();
+    $mine = $quota->plan($me);
 @endphp
 
 <x-page title="Paket langganan" subtitle="Satu harga per perusahaan, bukan per kandidat. Semua paket memakai mesin transkripsi dan kartu skor yang sama.">
+    @if ($me->hasRole(\App\Models\User::ROLE_HRD) && $mine)
+        <div class="sheet-section" id="paket-saya">
+            <h2 class="mb-2">Paket Anda: {{ $mine['name'] }}</h2>
+            <dl class="grid gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+                <div><dt class="text-pencil">Sesi terpakai</dt>
+                    <dd class="tabular-nums"><span class="text-lg font-semibold">{{ $quota->used($me) }}</span> dari {{ $mine['sessions'] }}
+                        @if ($quota->periodEnd($me)) <span class="text-pencil">· terisi lagi {{ $quota->periodEnd($me)->translatedFormat('d M Y') }}</span> @endif
+                    </dd></div>
+                <div><dt class="text-pencil">Durasi per sesi</dt><dd>maks {{ $mine['max_minutes'] }} menit</dd></div>
+                <div><dt class="text-pencil">Simpan rekaman</dt><dd>{{ $mine['retention_days'] }} hari</dd></div>
+                <div><dt class="text-pencil">Berlaku</dt>
+                    <dd>@if ($quota->isExpired($me))<span class="text-danger">berakhir {{ $me->plan_expires_at->translatedFormat('d M Y') }}</span>
+                        @elseif ($me->plan_expires_at) sampai {{ $me->plan_expires_at->translatedFormat('d M Y') }}
+                        @else tanpa batas waktu @endif</dd></div>
+            </dl>
+            <p class="text-sm text-pencil mt-3 max-w-prose">Sesi terhitung saat rekamannya mulai masuk, bukan saat dibuat. Rekam ulang tidak menghitung sesi lagi. Untuk berganti paket, hubungi admin; pembayaran belum diproses lewat website.</p>
+        </div>
+    @endif
+
     <div class="sheet-section">
-        <p class="notice mb-8"><span class="font-semibold">Rancangan harga untuk prototype.</span> Angka di halaman ini masih draf untuk didiskusikan, dan belum ada pembayaran yang diproses.</p>
+        <p class="notice mb-8"><span class="font-semibold">Rancangan harga untuk prototype.</span> Angka di halaman ini masih draf untuk didiskusikan, dan belum ada pembayaran yang diproses. Batas kuota, durasi, dan masa simpan sudah berlaku dan diaktifkan oleh admin.</p>
 
         <div class="grid gap-y-10 md:grid-cols-2 lg:grid-cols-4">
             @foreach ($plans as $key => $plan)

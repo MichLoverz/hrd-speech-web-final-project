@@ -22,6 +22,10 @@ Nama tampilan: Admin HireNote, Dewi Anggraini (HRD), Bagus Prasetyo (pewawancara
 | Database | MariaDB XAMPP, host `127.0.0.1`, db `hirenote`, user `root`, sandi kosong |
 | phpMyAdmin (kalau Apache XAMPP dinyalakan) | <http://localhost/phpmyadmin> |
 
+## Paket akun (ADR-015)
+
+Akun HRD baru memakai **Uji coba** (5 sesi, maks 30 menit, rekaman disimpan 30 hari). Untuk demo, tes dua orang, dan perekaman peserta, login sebagai admin → **Pengguna** → kolom Paket → pilih **Tahunan** → **Aktifkan** (90 menit, simpan 365 hari). Tidak ada pembayaran yang diproses.
+
 ## Kunci API (isi sendiri, jangan commit)
 
 | Layanan | Variabel di `web/.env` | Catatan |

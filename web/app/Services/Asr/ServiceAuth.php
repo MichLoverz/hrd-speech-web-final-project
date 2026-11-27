@@ -3,6 +3,7 @@
 namespace App\Services\Asr;
 
 use App\Models\InterviewSession;
+use App\Services\Billing\Quota;
 
 /**
  * Access to the Python service (ADR-012).
@@ -31,10 +32,10 @@ class ServiceAuth
         return self::enabled() ? [self::KEY_HEADER => (string) config('services.asr.secret')] : [];
     }
 
-    /** Audio budget per take, in milliseconds. */
+    /** Audio budget per take, in milliseconds: the session owner's plan (ADR-015), admin-owned = config default. */
     public static function maxMs(InterviewSession $session): int
     {
-        return max(1, (int) config('hirenote.max_session_minutes')) * 60_000;
+        return app(Quota::class)->maxMinutes($session) * 60_000;
     }
 
     public static function sign(array $claims, string $secret): string

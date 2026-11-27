@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\EnsureUserHasRole::class,
             'not-approved' => \App\Http\Middleware\EnsureSessionNotApproved::class,
             'recording-open' => \App\Http\Middleware\EnsureSessionIsRecording::class,
+            'quota' => \App\Http\Middleware\EnsureSessionQuota::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

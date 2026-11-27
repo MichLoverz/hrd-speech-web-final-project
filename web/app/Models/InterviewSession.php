@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use App\Services\Billing\Quota;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -41,6 +42,8 @@ class InterviewSession extends Model
             'ended_at' => 'datetime',
             'is_test_data' => 'boolean',
             'audio_purged_at' => 'datetime',
+            'quota_counted_at' => 'datetime',
+            'audio_retention_days' => 'integer',
             'reset_count' => 'integer',
             'scorecard_runs' => 'integer',
         ];
@@ -131,7 +134,7 @@ class InterviewSession extends Model
             return null;
         }
 
-        return $this->audioRetentionStart()->copy()->addDays((int) config('hirenote.recording_retention_days'));
+        return $this->audioRetentionStart()->copy()->addDays(app(Quota::class)->retentionDays($this));
     }
 
     /** "Ulangi rekaman" left for this user; null = unlimited (admin). ADR-012. */

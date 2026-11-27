@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Consent;
 use App\Models\InterviewSession;
 use App\Services\Asr\ServiceAuth;
+use App\Services\Billing\Quota;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,6 +16,8 @@ use Illuminate\View\View;
  */
 class RecordingController extends Controller
 {
+    public function __construct(private Quota $quota) {}
+
     /** Consent screen shown to the candidate before anything is recorded. */
     public function consent(InterviewSession $interviewSession): View
     {
@@ -36,6 +39,11 @@ class RecordingController extends Controller
         $request->validate(['agree' => ['accepted']], ['agree.accepted' => 'Persetujuan harus dicentang untuk melanjutkan.']);
 
         $reconsent = $interviewSession->hasConsent();
+
+        // Freeze the retention the candidate just read, so a later plan change cannot break it (ADR-015).
+        // Never lowered: a renewed consent cannot shorten a promise already made.
+        $promised = $this->quota->retentionDays($interviewSession);
+        $interviewSession->forceFill(['audio_retention_days' => max($promised, (int) $interviewSession->audio_retention_days)])->save();
 
         if (! $interviewSession->allowsExternalAi()) {
             Consent::create([

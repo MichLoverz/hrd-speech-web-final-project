@@ -103,10 +103,17 @@ class PurgeAudioTest extends TestCase
         $this->assertNull($draft->fresh()->audio_purged_at, 'audio recorded into it later must still expire');
     }
 
-    public function test_consent_quotes_the_configured_retention(): void
+    public function test_consent_quotes_the_owners_plan_retention_and_freezes_it(): void
     {
-        config(['hirenote.recording_retention_days' => 90]);
+        config(['plans.plans.free.retention_days' => 90]);
         $s = $this->recordedSession(0, ['status' => 'draft', 'ended_at' => null]);
         $this->actingAs($this->hrd)->get(route('recording.consent', $s))->assertSee('paling lama 90 hari');
+
+        // Agreeing freezes the promise: a later, shorter plan does not shorten it (ADR-015).
+        $this->actingAs($this->hrd)->post(route('recording.consent.store', $s), ['agree' => '1']);
+        $this->assertSame(90, $s->fresh()->audio_retention_days);
+        config(['plans.plans.free.retention_days' => 30]);
+        $this->assertSame(90, app(\App\Services\Billing\Quota::class)->retentionDays($s->fresh()));
+        $this->assertTrue($s->fresh()->audioExpiresAt()->greaterThan(now()->addDays(89)));
     }
 }

@@ -37,6 +37,9 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            // Plan fields are set only through Quota::activate (admin), never mass-assigned (ADR-015).
+            'plan_started_at' => 'datetime',
+            'plan_expires_at' => 'datetime',
         ];
     }
 

@@ -62,7 +62,7 @@ class AsrAccessTest extends TestCase
         // No secret: plain URL (local development), so nothing changes for a setup without one.
         $this->assertSame('ws://127.0.0.1:8765/asr/stream', ServiceAuth::streamUrl($this->session));
 
-        config(['services.asr.secret' => 'test-secret', 'hirenote.max_session_minutes' => 30]);
+        config(['services.asr.secret' => 'test-secret', 'plans.plans.free.max_minutes' => 30]);
         $this->session->forceFill(['reset_count' => 2])->save();
         $url = ServiceAuth::streamUrl($this->session);
         [$payload] = explode('.', explode('token=', $url)[1]);
@@ -120,7 +120,7 @@ class AsrAccessTest extends TestCase
 
     public function test_stored_audio_is_capped_at_the_session_budget(): void
     {
-        config(['hirenote.max_session_minutes' => 1, 'hirenote.audio_slack_seconds' => 0]);
+        config(['plans.plans.free.max_minutes' => 1, 'hirenote.audio_slack_seconds' => 0]);
         $post = fn (int $ms) => $this->actingAs($this->hrd)
             ->call('POST', route('live.audio', $this->session), [], [], [], ['CONTENT_TYPE' => 'application/octet-stream'], $this->pcm($ms));
 

@@ -29,6 +29,7 @@
                         <th class="text-right">Sesi dipimpin</th>
                         <th class="text-right">Penilaian</th>
                         <th>Peran</th>
+                        <th>Paket <span class="font-normal text-pencil">(aktivasi manual)</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -54,6 +55,31 @@
                                     </select>
                                     <button type="submit" class="btn-quiet py-1">Simpan</button>
                                 </form>
+                            </td>
+                            <td class="text-sm">
+                                @if ($user->isAdmin())
+                                    <span class="text-pencil">tanpa batas</span>
+                                @else
+                                    @php $plan = $quota->plan($user); @endphp
+                                    <form method="POST" action="{{ route('admin.users.plan', $user) }}" class="flex items-center gap-2"
+                                          x-data @submit.prevent="if (confirm(@js('Aktifkan paket ini untuk '.$user->name.'? Masa berlaku dan penghitung kuota dimulai dari sekarang.'))) $el.submit()">
+                                        @csrf @method('PATCH')
+                                        <select name="plan" class="field-select w-auto py-1 text-sm" aria-label="Paket {{ $user->name }}">
+                                            @foreach (config('plans.plans') as $key => $p)
+                                                <option value="{{ $key }}" @selected($plan['key'] === $key)>{{ $p['name'] }}</option>
+                                            @endforeach
+                                        </select>
+                                        <button type="submit" class="btn-quiet py-1">Aktifkan</button>
+                                    </form>
+                                    <div class="mt-1 text-pencil tabular-nums">
+                                        {{ $quota->used($user) }}/{{ $plan['sessions'] }} sesi
+                                        @if ($quota->isExpired($user))
+                                            · <span class="text-danger">berakhir {{ $user->plan_expires_at->translatedFormat('d M Y') }}</span>
+                                        @elseif ($user->plan_expires_at)
+                                            · sampai {{ $user->plan_expires_at->translatedFormat('d M Y') }}
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

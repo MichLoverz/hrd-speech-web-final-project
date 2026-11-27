@@ -3,9 +3,13 @@
 /*
  * Subscription plans shown on /paket (Venture Creation, BMC revenue streams).
  *
- * DRAFT PRICES for discussion with the team — not market research and not
- * enforced anywhere yet. Quota counting, seats and payment come later; when
- * they do, they should read from here so the page and the limits never drift.
+ * DRAFT PRICES for discussion with the team — not market research. Nothing is
+ * charged: an admin activates a plan per HRD account (ADR-015). The limits below
+ * ARE enforced: sessions, max_minutes, retention_days, valid_months, reset_months.
+ * Seats are display only (there is no organisation model).
+ *
+ *   valid_months  how long an activation lasts (null = no end; the free trial)
+ *   reset_months  the session counter restarts every N months (null = one pool for the whole plan)
  */
 return [
     'plans' => [
@@ -19,6 +23,8 @@ return [
             'max_minutes' => 30,
             'seats' => 2,
             'retention_days' => 30,
+            'valid_months' => null,
+            'reset_months' => null,
         ],
         'quota' => [
             'name' => 'Paket kuota',
@@ -30,6 +36,8 @@ return [
             'max_minutes' => 60,
             'seats' => 3,
             'retention_days' => 90,
+            'valid_months' => 6,
+            'reset_months' => null,
         ],
         'monthly' => [
             'name' => 'Bulanan',
@@ -41,6 +49,8 @@ return [
             'max_minutes' => 90,
             'seats' => 5,
             'retention_days' => 180,
+            'valid_months' => 1,
+            'reset_months' => 1,
             'featured' => true,
         ],
         'yearly' => [
@@ -53,6 +63,8 @@ return [
             'max_minutes' => 90,
             'seats' => 5,
             'retention_days' => 365,
+            'valid_months' => 12,
+            'reset_months' => 1,
         ],
     ],
 
