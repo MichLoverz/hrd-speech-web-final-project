@@ -59,7 +59,45 @@ git subtree split --prefix=tools/recorder -b recorder-publish
 git push data-gathering recorder-publish:main
 ```
 
-**Menyimpan ZIP yang masuk:** ekstrak ke `services/data/rekaman/<nama>/`. Folder `services/data/` sudah di-gitignore. Audio peserta tidak boleh masuk git.
+**Menyimpan ZIP yang masuk:** taruh apa adanya (tidak perlu diekstrak) di `services/data/rekaman/masuk/`, lalu olah dengan `tools/dataset/rekaman.py` (lihat bagian `dataset/` di bawah). Folder `services/data/` sudah di-gitignore. Audio peserta tidak boleh masuk git.
+
+## `dataset/` — dari ZIP rekaman ke model Whisper hasil fine-tune
+
+Dua bagian: `rekaman.py` di laptop (memeriksa dan menyatukan ZIP), lalu `finetune_whisper_small.ipynb` di Kaggle/Colab (laptop ini tidak punya GPU).
+
+**1. Kumpulkan.** Taruh semua ZIP dari pembicara di `services/data/rekaman/masuk/` (git-ignored), berapa pun jumlahnya per orang. Lalu:
+
+```
+services\.venv\Scripts\python tools\dataset\rekaman.py ingest
+```
+
+Dataset dibangun ulang dari nol di `services/data/rekaman/dataset/` setiap kali dijalankan, beserta `LAPORAN.md` (per pembicara, per blok, rekaman yang dibuang dan alasannya). Jadi kalau ada yang minta rekamannya dihapus, cukup hapus ZIP-nya lalu jalankan lagi.
+
+- **Nama diganti kode** (S01, S02, … sesuai urutan merekam pertama). Daftar kode→nama hanya ada di `services/data/rekaman/kode-pembicara.json`, tidak pernah ikut ke dataset maupun ke Kaggle. Ini janji di teks persetujuan ("di laporan, nama diganti kode").
+- **Dibuang:** WAV bukan 16 kHz mono 16-bit, kurang dari 0,5 s atau lebih dari 30 s, hampir hening (< −55 dBFS), ZIP tanpa persetujuan. **Pembicara uji tidak boleh ada di data latih:** kalau seseorang membaca blok U dan L, rekaman L-nya dibuang.
+- **Tetap dipakai tetapi dicatat** (`catatan` di `metadata.csv`): peringatan dari situs perekam, klip, suara pelan (< −40 dBFS), dan teks yang berbeda dari `kalimat.tsv` terkini (labelnya tetap teks yang tampil saat merekam, karena itu yang dibaca).
+- Kalimat yang sama direkam dua kali oleh orang yang sama: yang terbaru dipakai.
+
+Tes: `services\.venv\Scripts\python -m unittest tools/dataset/test_rekaman.py -v`
+
+**2. Kemas.** `... rekaman.py pack` membuat `services/data/rekaman/kaggle/hirenote-whisper-data.zip`: dataset, `wer_eval.py`, dan daftar 200 kalimat FLEURS id test yang sama persis dengan baseline `fleurs_eval.py`. Unggah ke Kaggle sebagai dataset **Private** (teks persetujuan: "Rekaman tidak diunggah ke repositori publik").
+
+**3. Latih.** Impor `tools/dataset/finetune_whisper_small.ipynb` ke Kaggle (GPU, Internet on, notebook private), pasang dataset tadi, lalu *Save & Run All*. Petunjuk lengkap ada di sel pertama notebook. Rancangannya:
+
+| | Isi |
+|---|---|
+| Latih | FLEURS id_id train (±2.600) + 1.000 FLEURS en_us train + rekaman blok L ×4 |
+| Uji | 200 FLEURS id test (sama dengan baseline 0,162), rekaman blok U (pembicara yang tidak pernah didengar model), 100 FLEURS en_us dev (cek lupa bahasa Inggris) |
+| Training | `whisper-small`, 2.000 langkah tetap, lr 1e-5, batch 16, fp16; tidak memilih checkpoint "terbaik" supaya data uji tidak ikut memengaruhi |
+| Decoding uji | beam 2, sama dengan `final_beam_size` di aplikasi |
+
+Baseline (model asli) dan hasil fine-tune dinilai di notebook yang sama dengan cara yang sama, lalu disimpan di `results/hasil.json` (WER, CER, kurva WER dev, dan semua pasangan ref/hyp).
+
+**4. Pakai di HireNote.** Notebook juga menghasilkan `whisper-small-hirenote-ct2.zip` (format faster-whisper). Ekstrak ke `services/models/whisper-small-hirenote/`, lalu bandingkan dengan mesin aplikasi yang sebenarnya (CPU, int8):
+
+```
+services\.venv\Scripts\python tools\fleurs_eval.py --model services/models/whisper-small-hirenote --limit 200
+```
 
 ## `latency_report.py`
 
