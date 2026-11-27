@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\InterviewSession;
+use App\Services\Billing\Quota;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -12,34 +13,35 @@ use Illuminate\Support\Facades\Storage;
  * otomatis" (ADR-013). Deletes the audio files of participant sessions whose retention period
  * has passed. Transcripts, scorecards and ratings stay; test-data sessions are never touched.
  *
- * Scheduled daily (routes/console.php). Safe to run any time and repeatedly.
+ * The period is per session, not one number: frozen at consent, otherwise the opening owner's
+ * plan (ADR-015). Scheduled hourly (routes/console.php). Safe to run any time and repeatedly.
  */
 class PurgeAudio extends Command
 {
     protected $signature = 'hirenote:purge-audio
         {--dry-run : List what would be deleted without deleting anything}';
 
-    protected $description = 'Delete participant interview audio older than RECORDING_RETENTION_DAYS (transcripts and scorecards are kept)';
+    protected $description = 'Delete participant interview audio past its retention period (transcripts and scorecards are kept)';
 
-    public function handle(): int
+    public function handle(Quota $quota): int
     {
-        $days = (int) config('hirenote.recording_retention_days');
         $dry = (bool) $this->option('dry-run');
         $now = now();
 
-        $due = InterviewSession::query()
+        // No files = nothing to delete; marking such a session would exempt audio recorded into it later.
+        $withAudio = InterviewSession::query()
             ->where('is_test_data', false)
             ->whereNull('audio_purged_at')
             ->get()
-            // No files = nothing to delete; marking such a session would exempt audio recorded into it later.
-            ->filter(fn (InterviewSession $s) => Storage::allFiles($s->recordingsDir()) !== []
-                && $s->audioExpiresAt()?->lessThanOrEqualTo($now));
+            ->filter(fn (InterviewSession $s) => Storage::allFiles($s->recordingsDir()) !== []);
+        $due = $withAudio->filter(fn (InterviewSession $s) => $s->audioExpiresAt()?->lessThanOrEqualTo($now));
 
         $rows = [];
         foreach ($due as $session) {
             $files = Storage::allFiles($session->recordingsDir());
             $bytes = array_sum(array_map(fn ($f) => Storage::size($f), $files));
-            $rows[] = [$session->id, $session->status, $session->audioRetentionStart()->format('Y-m-d H:i'), count($files), number_format($bytes / 1048576, 1).' MB'];
+            $rows[] = [$session->id, $session->status, $session->audioRetentionStart()->format('Y-m-d H:i'),
+                $quota->retentionDays($session).' hari', count($files), number_format($bytes / 1048576, 1).' MB'];
 
             if (! $dry) {
                 $this->purge($session);
@@ -47,15 +49,18 @@ class PurgeAudio extends Command
         }
 
         if ($rows === []) {
-            $this->info("Tidak ada audio peserta yang melewati masa simpan {$days} hari.");
+            $next = $withAudio->sortBy(fn (InterviewSession $s) => $s->audioExpiresAt())->first();
+            $this->info('Tidak ada audio peserta yang melewati masa simpannya.'.($next
+                ? " Berikutnya: sesi #{$next->id} pada {$next->audioExpiresAt()->format('Y-m-d H:i')} (masa simpan {$quota->retentionDays($next)} hari)."
+                : ''));
 
             return self::SUCCESS;
         }
 
-        $this->table(['Sesi', 'Status', 'Dihitung sejak', 'Berkas', 'Ukuran'], $rows);
+        $this->table(['Sesi', 'Status', 'Dihitung sejak', 'Masa simpan', 'Berkas', 'Ukuran'], $rows);
         $this->info($dry
-            ? count($rows)." sesi akan dihapus audionya (masa simpan {$days} hari). Belum ada yang dihapus: --dry-run."
-            : count($rows)." sesi dihapus audionya (masa simpan {$days} hari). Transkrip dan kartu skor tetap ada.");
+            ? count($rows).' sesi akan dihapus audionya. Belum ada yang dihapus: --dry-run.'
+            : count($rows).' sesi dihapus audionya. Transkrip dan kartu skor tetap ada.');
 
         return self::SUCCESS;
     }

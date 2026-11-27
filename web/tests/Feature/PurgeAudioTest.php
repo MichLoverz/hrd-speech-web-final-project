@@ -72,8 +72,12 @@ class PurgeAudioTest extends TestCase
         $this->actingAs($this->hrd)->get(route('interview-sessions.show', $recent))->assertSee('Audio disimpan sampai');
         $this->actingAs($this->hrd)->get(route('interview-sessions.show', $test))->assertSee('audio tidak dihapus otomatis');
 
-        // Idempotent: nothing left to do.
-        $this->artisan('hirenote:purge-audio')->expectsOutputToContain('Tidak ada audio peserta')->assertSuccessful();
+        // Idempotent: nothing left to do, and it says which session goes next under which period.
+        // (One expectation per output line: Laravel matches each line against a single expectation.)
+        $next = $recent->fresh()->audioExpiresAt()->format('Y-m-d H:i');
+        $this->artisan('hirenote:purge-audio')
+            ->expectsOutputToContain("Tidak ada audio peserta yang melewati masa simpannya. Berikutnya: sesi #{$recent->id} pada {$next} (masa simpan 30 hari).")
+            ->assertSuccessful();
     }
 
     public function test_dry_run_deletes_nothing(): void
