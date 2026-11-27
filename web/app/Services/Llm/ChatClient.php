@@ -24,6 +24,12 @@ class ChatClient
         return new self(config('services.llm'));
     }
 
+    /** Same provider and settings, another model: for comparisons without editing .env. */
+    public function withModel(string $model): self
+    {
+        return new self(['model' => $model] + $this->config);
+    }
+
     public function model(): string
     {
         return $this->config['model'];

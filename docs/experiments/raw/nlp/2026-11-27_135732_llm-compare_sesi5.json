@@ -1,0 +1,986 @@
+{
+    "session_id": 5,
+    "is_test_data": true,
+    "condition": "full",
+    "provider": "openrouter",
+    "temperature": 0.2,
+    "reasoning_effort": "low",
+    "prompt_version": "v2",
+    "run_at": "2026-11-27T13:53:34+00:00",
+    "criteria": {
+        "1": {
+            "name": "Pengalaman teknis",
+            "weight": 3
+        },
+        "2": {
+            "name": "Pemecahan masalah",
+            "weight": 2
+        },
+        "3": {
+            "name": "Komunikasi",
+            "weight": 1
+        },
+        "4": {
+            "name": "Kerja tim",
+            "weight": 1
+        }
+    },
+    "manual_assessments": [
+        {
+            "rater_id": 2,
+            "submitted_at": "2026-11-24 23:31:42",
+            "scores": {
+                "1": 8.5,
+                "2": 9,
+                "3": 7.5,
+                "4": 6.5
+            }
+        }
+    ],
+    "runs": [
+        {
+            "model": "anthropic/claude-sonnet-5.5",
+            "run": 1,
+            "model_reported": "anthropic/claude-sonnet-5.5",
+            "scores": {
+                "1": 8,
+                "2": 5.5,
+                "3": null,
+                "4": 3
+            },
+            "weighted": 6.33,
+            "quotes": 6,
+            "verification": {
+                "exact": 6,
+                "normalized": 0,
+                "fuzzy": 0,
+                "similar": 0,
+                "none": 0,
+                "dropped_quotes": 0,
+                "reattributed": 0,
+                "ignored_criteria": 0,
+                "missing_criteria": 0,
+                "snapped_scores": 0
+            },
+            "prompt_tokens": 3106,
+            "completion_tokens": 1301,
+            "reasoning_tokens": 0,
+            "cost_usd": 0.019222,
+            "latency_ms": 11819,
+            "finish_reason": "stop",
+            "overall_summary": "Kandidat menceritakan memimpin migrasi database MySQL ke PostgreSQL selama 3 bulan dan menjelaskan langkah menangani query lambat (slow query log, explain, index, eager loading, caching Redis). Untuk bug sulit, disebut race condition di payment yang ditemukan lewat structured logging dan perbandingan timestamp dua worker. Jawaban tentang code review sebagian rusak transkripsi, dan tidak ada jawaban tentang menjelaskan API ke non-programmer.",
+            "rows": [
+                {
+                    "score": {
+                        "criterion_id": 1,
+                        "score": 8,
+                        "rationale": "Kandidat memberi contoh konkret peran memimpin migrasi dan langkah sistematis menangani query lambat dengan alat dan alasan jelas. Hasil terukur tidak disebut jelas, dan sebagian kata rusak akibat transkripsi.",
+                        "strengths": [
+                            "Memimpin migrasi MySQL ke PostgreSQL selama 3 bulan",
+                            "Pendekatan berbasis pengukuran: slow query log dan explain",
+                            "Menyebut solusi konkret: index komposit, eager loading Laravel, caching Redis"
+                        ],
+                        "weaknesses": [
+                            "Hasil perbaikan tidak dinyatakan dengan angka"
+                        ]
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 7,
+                            "quote_text": "saya memimpin migrasi database dari MySQL ke PostgreSQL selama 3 bulan",
+                            "supports": "strength",
+                            "start_ms": 10000,
+                            "end_ms": 19200,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 10,
+                            "quote_text": "Saya cek slow query log dan jalankan explain untuk apakah query-nya melakukan full table scan",
+                            "supports": "strength",
+                            "start_ms": null,
+                            "end_ms": null,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 10,
+                            "quote_text": "Jadi saya pakai eager loading dengan width di Laravel supaya jadi satu query saja",
+                            "supports": "strength",
+                            "start_ms": null,
+                            "end_ms": null,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        }
+                    ]
+                },
+                {
+                    "score": {
+                        "criterion_id": 2,
+                        "score": 5.5,
+                        "rationale": "Kandidat menyebut bug konkret (race condition) dan metode diagnosis yang masuk akal. Namun penyelesaian, hasil, dan pelajaran tidak dijelaskan.",
+                        "strengths": [
+                            "Metode diagnosis jelas: structured logging dan perbandingan timestamp antar worker"
+                        ],
+                        "weaknesses": [
+                            "Tidak menjelaskan cara memperbaiki bug maupun hasilnya"
+                        ]
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 8,
+                            "quote_text": "Saya menemukannya dengan nambahkan Structure Logging lalu membandingkan timestamp dari dua worker yang berjalan bersamaan.",
+                            "supports": "strength",
+                            "start_ms": 42200,
+                            "end_ms": 50600,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 8,
+                            "quote_text": "race condition di payment QE",
+                            "supports": "weakness",
+                            "start_ms": 33400,
+                            "end_ms": 39000,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        }
+                    ]
+                },
+                {
+                    "score": {
+                        "criterion_id": 3,
+                        "score": null,
+                        "rationale": "Tidak ada jawaban atas pertanyaan menjelaskan API kepada non-programmer, dan jawaban lain tidak memberi bukti kejelasan penjelasan ke orang non-teknis.",
+                        "strengths": [],
+                        "weaknesses": []
+                    },
+                    "quotes": []
+                },
+                {
+                    "score": {
+                        "criterion_id": 4,
+                        "score": 3,
+                        "rationale": "Jawaban code review sebagian rusak akibat transkripsi sehingga maksud lengkapnya tidak jelas. Yang terbaca menunjukkan sikap mau bertanya dan mengakui hal terlewat, tanpa contoh konkret.",
+                        "strengths": [
+                            "Terbuka bertanya dan mengakui ada hal yang terlewat"
+                        ],
+                        "weaknesses": [
+                            "Tidak ada contoh konkret kolaborasi atau code review"
+                        ]
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 9,
+                            "quote_text": "bisa bisa ditanyain 2-3nya karena sering kali refiur mulia etxkesi yang saya lewatkan",
+                            "supports": "strength",
+                            "start_ms": 50800,
+                            "end_ms": 59200,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "model": "anthropic/claude-sonnet-5.5",
+            "run": 2,
+            "model_reported": "anthropic/claude-sonnet-5.5",
+            "scores": {
+                "1": 7.5,
+                "2": 5,
+                "3": null,
+                "4": 2.5
+            },
+            "weighted": 5.83,
+            "quotes": 9,
+            "verification": {
+                "exact": 9,
+                "normalized": 0,
+                "fuzzy": 0,
+                "similar": 0,
+                "none": 0,
+                "dropped_quotes": 0,
+                "reattributed": 0,
+                "ignored_criteria": 0,
+                "missing_criteria": 0,
+                "snapped_scores": 0
+            },
+            "prompt_tokens": 3106,
+            "completion_tokens": 1557,
+            "reasoning_tokens": 0,
+            "cost_usd": 0.021782,
+            "latency_ms": 11416,
+            "finish_reason": "stop",
+            "overall_summary": "Kandidat menggambarkan peran memimpin migrasi database MySQL ke PostgreSQL dan pendekatan bertahap menangani query lambat (slow query log, explain, index, eager loading, caching Redis). Untuk bug sulit, kandidat menyebut race condition pada pembayaran dan cara menemukannya lewat structured logging, tanpa penyelesaian. Jawaban tentang code review sangat rusak akibat transkripsi, dan tidak ada jawaban tentang menjelaskan API ke orang non-teknis.",
+            "rows": [
+                {
+                    "score": {
+                        "criterion_id": 1,
+                        "score": 7.5,
+                        "rationale": "Kandidat menjelaskan peran dan langkah diagnosis query lambat yang konkret dan beralasan, dengan teknik spesifik Laravel dan database. Hasil terukur tidak disebutkan jelas, dan sebagian kalimat rusak akibat transkripsi.",
+                        "strengths": [
+                            "Memimpin migrasi MySQL ke PostgreSQL selama 3 bulan",
+                            "Diagnosis terstruktur: slow query log, explain, deteksi full table scan, lalu index komposit",
+                            "Mengenali N+1 query dan memakai eager loading di Laravel serta caching Redis"
+                        ],
+                        "weaknesses": [
+                            "Hasil perbaikan tidak dinyatakan dengan angka yang jelas"
+                        ]
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 7,
+                            "quote_text": "saya memimpin migrasi database dari MySQL ke PostgreSQL selama 3 bulan",
+                            "supports": "strength",
+                            "start_ms": 10000,
+                            "end_ms": 19200,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 10,
+                            "quote_text": "Saya cek slow query log dan jalankan explain untuk apakah query-nya melakukan full table scan",
+                            "supports": "strength",
+                            "start_ms": null,
+                            "end_ms": null,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 10,
+                            "quote_text": "Kalau masalahnya ada di aplikasi sering kali itu n plus satu query.",
+                            "supports": "strength",
+                            "start_ms": null,
+                            "end_ms": null,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 7,
+                            "quote_text": "jadi saya menambahkan index dan mengubah beberapa query menjadi batch processing",
+                            "supports": "strength",
+                            "start_ms": 27000,
+                            "end_ms": 32400,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        }
+                    ]
+                },
+                {
+                    "score": {
+                        "criterion_id": 2,
+                        "score": 5,
+                        "rationale": "Ada contoh konkret (race condition di payment) dan metode menemukannya, tetapi tidak ada penjelasan penyelesaian, dampak, atau pelajaran. Pendekatan mengukur dulu pada query lambat juga menunjukkan pola diagnosis yang sistematis.",
+                        "strengths": [
+                            "Menemukan race condition dengan structured logging dan membandingkan timestamp dua worker",
+                            "Pendekatan berbasis pengukuran sebelum bertindak"
+                        ],
+                        "weaknesses": [
+                            "Tidak menjelaskan bagaimana bug diperbaiki maupun hasilnya"
+                        ]
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 8,
+                            "quote_text": "Saya menemukannya dengan nambahkan Structure Logging lalu membandingkan timestamp dari dua worker yang berjalan bersamaan.",
+                            "supports": "strength",
+                            "start_ms": 42200,
+                            "end_ms": 50600,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 10,
+                            "quote_text": "besarnya saya mulai dari mengukur dulu bukan menembak",
+                            "supports": "strength",
+                            "start_ms": null,
+                            "end_ms": null,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 8,
+                            "quote_text": "bagi yang paling sulit yang saya pernah temukan adalah race condition di payment QE",
+                            "supports": "weakness",
+                            "start_ms": 33400,
+                            "end_ms": 39000,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        }
+                    ]
+                },
+                {
+                    "score": {
+                        "criterion_id": 3,
+                        "score": null,
+                        "rationale": "Tidak ada jawaban atas pertanyaan menjelaskan API kepada non-programmer di transkrip, sehingga kriteria ini tidak dapat dinilai.",
+                        "strengths": [],
+                        "weaknesses": []
+                    },
+                    "quotes": []
+                },
+                {
+                    "score": {
+                        "criterion_id": 4,
+                        "score": 2.5,
+                        "rationale": "Jawaban tentang code review sangat rusak akibat transkripsi sehingga isinya tidak dapat dipahami penuh. Yang terbaca hanya sikap terbuka dan mau bertanya, tanpa contoh konkret.",
+                        "strengths": [
+                            "Tampak bersedia bertanya dan mengakui hal yang mungkin terlewat"
+                        ],
+                        "weaknesses": [
+                            "Tidak ada contoh konkret kolaborasi atau code review"
+                        ]
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 9,
+                            "quote_text": "bisa bisa ditanyain 2-3nya karena sering kali refiur mulia etxkesi yang saya lewatkan",
+                            "supports": "strength",
+                            "start_ms": 50800,
+                            "end_ms": 59200,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 9,
+                            "quote_text": "kalau 4nya bisa ditabar, bisa bisa ditanyain 2-3nya",
+                            "supports": "weakness",
+                            "start_ms": 50800,
+                            "end_ms": 54800,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "model": "anthropic/claude-sonnet-5.5",
+            "run": 3,
+            "model_reported": "anthropic/claude-sonnet-5.5",
+            "scores": {
+                "1": 8,
+                "2": 5.5,
+                "3": null,
+                "4": 3
+            },
+            "weighted": 6.33,
+            "quotes": 8,
+            "verification": {
+                "exact": 8,
+                "normalized": 0,
+                "fuzzy": 0,
+                "similar": 0,
+                "none": 0,
+                "dropped_quotes": 0,
+                "reattributed": 0,
+                "ignored_criteria": 0,
+                "missing_criteria": 0,
+                "snapped_scores": 0
+            },
+            "prompt_tokens": 3106,
+            "completion_tokens": 1534,
+            "reasoning_tokens": 0,
+            "cost_usd": 0.021552,
+            "latency_ms": 10040,
+            "finish_reason": "stop",
+            "overall_summary": "Kandidat menceritakan memimpin migrasi database MySQL ke PostgreSQL selama 3 bulan dan menjelaskan pendekatan query lambat mulai dari slow query log, explain, index, eager loading Laravel, hingga caching Redis. Untuk bug sulit, kandidat menyebut race condition di payment yang ditemukan lewat structured logging dan perbandingan timestamp dua worker. Jawaban tentang code review singkat dan sebagian rusak oleh transkripsi, dan tidak ada jawaban tentang menjelaskan API kepada non-programmer.",
+            "rows": [
+                {
+                    "score": {
+                        "criterion_id": 1,
+                        "score": 8,
+                        "rationale": "Kandidat memberi contoh proyek konkret (migrasi MySQL ke PostgreSQL) dan metode penanganan query lambat yang runtut dengan alat spesifik dan alasan. Hasil terukur tidak disebut jelas, dan beberapa bagian transkrip rusak sehingga tidak ditebak.",
+                        "strengths": [
+                            "Memimpin migrasi database MySQL ke PostgreSQL selama 3 bulan",
+                            "Pendekatan query lambat sistematis: ukur dulu, slow query log, explain, index komposit",
+                            "Mengenali N+1 query dan memakai eager loading di Laravel serta caching Redis"
+                        ],
+                        "weaknesses": [
+                            "Hasil atau dampak terukur dari perbaikan tidak disebutkan"
+                        ]
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 7,
+                            "quote_text": "saya memimpin migrasi database dari MySQL ke PostgreSQL selama 3 bulan",
+                            "supports": "strength",
+                            "start_ms": 10000,
+                            "end_ms": 19200,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 10,
+                            "quote_text": "Saya cek slow query log dan jalankan explain untuk apakah query-nya melakukan full table scan",
+                            "supports": "strength",
+                            "start_ms": null,
+                            "end_ms": null,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 10,
+                            "quote_text": "Kalau masalahnya ada di aplikasi sering kali itu n plus satu query",
+                            "supports": "strength",
+                            "start_ms": null,
+                            "end_ms": null,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 7,
+                            "quote_text": "jadi saya menambahkan index dan mengubah beberapa query menjadi batch processing",
+                            "supports": "weakness",
+                            "start_ms": 27000,
+                            "end_ms": 32400,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        }
+                    ]
+                },
+                {
+                    "score": {
+                        "criterion_id": 2,
+                        "score": 5.5,
+                        "rationale": "Kandidat menyebut bug konkret (race condition di payment) dan metode diagnosis yang masuk akal. Namun langkah perbaikan, hasil, dan pelajaran tidak diceritakan.",
+                        "strengths": [
+                            "Menyebut bug konkret berupa race condition di payment",
+                            "Metode diagnosis jelas: structured logging dan perbandingan timestamp dua worker"
+                        ],
+                        "weaknesses": [
+                            "Tidak menjelaskan cara memperbaiki bug maupun hasilnya"
+                        ]
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 8,
+                            "quote_text": "Saya menemukannya dengan nambahkan Structure Logging lalu membandingkan timestamp dari dua worker yang berjalan bersamaan.",
+                            "supports": "strength",
+                            "start_ms": 42200,
+                            "end_ms": 50600,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 8,
+                            "quote_text": "bagi yang paling sulit yang saya pernah temukan adalah race condition di payment QE",
+                            "supports": "weakness",
+                            "start_ms": 33400,
+                            "end_ms": 39000,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        }
+                    ]
+                },
+                {
+                    "score": {
+                        "criterion_id": 3,
+                        "score": null,
+                        "rationale": "Tidak ada jawaban atas pertanyaan menjelaskan API kepada non-programmer. Jawaban lain bersifat teknis dan tidak menunjukkan penjelasan untuk orang awam.",
+                        "strengths": [],
+                        "weaknesses": []
+                    },
+                    "quotes": []
+                },
+                {
+                    "score": {
+                        "criterion_id": 4,
+                        "score": 3,
+                        "rationale": "Jawaban menunjukkan keterbukaan menanyakan masukan review, tetapi sangat singkat tanpa contoh konkret dan sebagian rusak akibat transkripsi sehingga maknanya tidak pasti.",
+                        "strengths": [
+                            "Tampak bersedia bertanya untuk memahami alasan penolakan review"
+                        ],
+                        "weaknesses": [
+                            "Tidak ada contoh konkret atau langkah tindak lanjut",
+                            "Sebagian kalimat terlalu rusak untuk dipahami"
+                        ]
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 9,
+                            "quote_text": "bisa bisa ditanyain 2-3nya karena sering kali refiur mulia etxkesi yang saya lewatkan",
+                            "supports": "strength",
+                            "start_ms": 50800,
+                            "end_ms": 59200,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 9,
+                            "quote_text": "kalau 4nya bisa ditabar, bisa bisa ditanyain 2-3nya",
+                            "supports": "weakness",
+                            "start_ms": 50800,
+                            "end_ms": 54800,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "model": "deepseek/deepseek-v4-pro",
+            "run": 1,
+            "model_reported": "deepseek/deepseek-v4-pro",
+            "scores": {
+                "1": 7.5,
+                "2": 6.5,
+                "3": null,
+                "4": 5
+            },
+            "weighted": 6.75,
+            "quotes": 6,
+            "verification": {
+                "exact": 4,
+                "normalized": 0,
+                "fuzzy": 2,
+                "similar": 0,
+                "none": 0,
+                "dropped_quotes": 0,
+                "reattributed": 0,
+                "ignored_criteria": 0,
+                "missing_criteria": 0,
+                "snapped_scores": 0
+            },
+            "prompt_tokens": 1750,
+            "completion_tokens": 2274,
+            "reasoning_tokens": 995,
+            "cost_usd": 0.00538567172,
+            "latency_ms": 34650,
+            "finish_reason": "stop",
+            "overall_summary": "Kandidat menunjukan pengalaman teknis yang kuat di bidang backend, terutama dalam migrasi database dan optimasi query dengan pendekatan terstruktur (slow query log, explain, indexing, eager loading, caching). Dalam pemecahan masalaj, ia dapat mengidentifikasi race condition dengan logging, tetapi kurang mendetal. Sikap terhadap code review terlihat terbuka meskipun jawabannya singkat. Tidak ada bukti untuk kemampan komunikasi teknis ke non-teknis.",
+            "rows": [
+                {
+                    "score": {
+                        "criterion_id": 1,
+                        "score": 7.5,
+                        "rationale": "Jawaban menunjukkan pengalaman langsung dengan migrasi database, optimasi query melalui indexing, batch processing, eager loading, dan caching. Langkah-langkah dijelaskan dengan alasan yang jelas, tetapi hasil terukur (misalnya peningkatan performa) tidak disebutkan secara spesifik.",
+                        "strengths": [
+                            "Pengalaman memimpin migrasi MySQL ke PostgreSQL selama 3 bulan dengan menangani query lambat melalui indexing dan batch processing.",
+                            "Pendekatan sistematis dalam menangani query lambat: cek slow query log, explain, composite index, identifikasi n+1, eager loading, Redis caching.",
+                            "Menggunakan caching untuk data yang jarang berubah dengan penentuan waktu kadaluarsa."
+                        ],
+                        "weaknesses": [
+                            "Tidak menyebutkan hasil terukur dari optimasi yang dilakukan, seperti pengurangan waktu eksekusi query."
+                        ]
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 7,
+                            "quote_text": "saya memimpin migrasi database dari MySQL ke PostgreSQL selama 3 bulan... Tantang entera besar nya adalah kweri yang lambat di label transseksi. jadi saya menambahkan index dan mengubah beberapa query menjadi batch processing",
+                            "supports": "strength",
+                            "start_ms": 10000,
+                            "end_ms": 32400,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 10,
+                            "quote_text": "Saya cek slow query log dan jalankan explain untuk apakah query-nya melakukan full table scan Kalau iya, langkah pertama biasanya menabakan index yang tepat. Misalnya komposit index di kolom yang dipakai diware dan order by",
+                            "supports": "strength",
+                            "start_ms": null,
+                            "end_ms": null,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 10,
+                            "quote_text": "Kalau masalahnya ada di aplikasi sering kali itu n plus satu query. Jadi saya pakai eager loading dengan width di Laravel supaya jadi satu query saja",
+                            "supports": "strength",
+                            "start_ms": null,
+                            "end_ms": null,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 10,
+                            "quote_text": "Untuk data yang jarang berubah, saya tambahkan caching di redis dengan waktu kada luars sekitar 5 menit",
+                            "supports": "strength",
+                            "start_ms": null,
+                            "end_ms": null,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        }
+                    ]
+                },
+                {
+                    "score": {
+                        "criterion_id": 2,
+                        "score": 6.5,
+                        "rationale": "Kandidat memberikan contoh bug sulit berupa race condition dan menyebutkan metode diagnosis dengan structured logging serta membandingkan timestamp dua worker. Namun, tidak dijelaskan langkah-langkah diagnosis secara rinci atau bagemana bug tersebut diperbaiki, sehingga kedalaman analisis kurang.",
+                        "strengths": [
+                            "Mengidentifikasi bug race condition di payment queue dan melakukan diagnosis dengan menambah structured logging.",
+                            "Membandingkan timestamp dua worker yang berjalan bersamaan untuk menemukan akar masalah."
+                        ],
+                        "weaknesses": [
+                            "Tidak menjelaskan langkah-langkah diagnosis lain atau bagaimana kesimpulan diambil, serta tidak menyebutkan solusi yang diterapkan."
+                        ]
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 8,
+                            "quote_text": "yang paling sulit yang saya pernah temukan adalah race condition di payment QE Saya menemukannya dengan nambahkan Structure Logging lalu membandingkan timestamp dari dua worker yang berjalanan bersamaan.",
+                            "supports": "strength",
+                            "start_ms": 33400,
+                            "end_ms": 50600,
+                            "is_verified": false,
+                            "match_method": "fuzzy",
+                            "match_score": 0.9901,
+                            "matched_text": "yang paling sulit yang saya pernah temukan adalah race condition di payment qe saya menemukannya dengan nambahkan structure logging lalu membandingkan timestamp dari dua worker yang berjalan bersamaan"
+                        }
+                    ]
+                },
+                {
+                    "score": {
+                        "criterion_id": 3,
+                        "score": null,
+                        "rationale": "Tidak ada jawaban yang berisi penjelasan tentang API kepada orang non-teknis. Pertanyaan terkait tidak djawab, dan jawaban lain pun tidak mengandung konten yang relevan untuk kriteria ini.",
+                        "strengths": [],
+                        "weaknesses": []
+                    },
+                    "quotes": []
+                },
+                {
+                    "score": {
+                        "criterion_id": 4,
+                        "score": 5,
+                        "rationale": "Meskipun jawaban pendek dan ada kerusakan transkripsi, terlihat sikap terbuka terhadap code review: kandidat mengakui bahwa reviewer sering menangkap ekstensi yang terlewat dan akan bertanya jika tidak setuju. Namun, contoh atau proses lebih lanjut tidak dijabarkan.",
+                        "strengths": [
+                            "Mengakui bahwa reviewer sering menemukan hal yang terlewat dan bersedia bertanya untuk klarifikasi.",
+                            "Menerima masukan dengan tidak menolak mentah-mentah hasil review."
+                        ],
+                        "weaknesses": [
+                            "Jawaban sangat singkat dan tidak memberikan contoh konkret atau proses bagaimana biasanaya menangapi review yang menolak.",
+                            "Tidak dijelaskan langkah selanjut setelah bertanya, seperti diskusi atau perbaikan kode."
+                        ]
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 9,
+                            "quote_text": "kalau 4nya bisa ditabar, bisa bisa ditanyain 2-3nya karena serig kali refiur mulia etxkesi yang saya lewatkan",
+                            "supports": "strength",
+                            "start_ms": 50800,
+                            "end_ms": 59200,
+                            "is_verified": false,
+                            "match_method": "fuzzy",
+                            "match_score": 0.9907,
+                            "matched_text": "kalau 4nya bisa ditabar bisa bisa ditanyain 23nya karena sering kali refiur mulia etxkesi yang saya lewatkan"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "model": "deepseek/deepseek-v4-pro",
+            "run": 2,
+            "model_reported": "deepseek/deepseek-v4-pro",
+            "scores": {
+                "1": 7.5,
+                "2": 7.5,
+                "3": null,
+                "4": null
+            },
+            "weighted": 7.5,
+            "quotes": 3,
+            "verification": {
+                "exact": 2,
+                "normalized": 1,
+                "fuzzy": 0,
+                "similar": 0,
+                "none": 0,
+                "dropped_quotes": 0,
+                "reattributed": 0,
+                "ignored_criteria": 0,
+                "missing_criteria": 0,
+                "snapped_scores": 0
+            },
+            "prompt_tokens": 1365,
+            "completion_tokens": 5324,
+            "reasoning_tokens": 4609,
+            "cost_usd": 0.009571538073,
+            "latency_ms": 98922,
+            "finish_reason": "stop",
+            "overall_summary": "Kandidat menunjukkan pengalaman backend dengan memimpin migrasi database dan menangani query lambat menggunakan indexing, eager loading, dan caching. Ia juga menjelaskan penemuan bug race condition melalui structured logging. Namun, tidak ada jawaban untuk pertanyaan API dan jawaban tentang code review tidak dapat dipahami karena kerusakan transkripsi.",
+            "rows": [
+                {
+                    "score": {
+                        "criterion_id": 1,
+                        "score": 7.5,
+                        "rationale": "Kandidat menunjukkan pengalaman backend dan database yang kuat melalui pendekatan sistematis optimasi query, termasuk indexing, eager loading, dan caching. Namun tidak ada bukti pengalaman membangun atau merawat API.",
+                        "strengths": [
+                            "Pendekatan sistematis dalam diagnosis query lambat: cek slow query log dan explain.",
+                            "Menerapkan eager loading dan caching Redis untuk mengatasi N+1 dan data jarang berubah."
+                        ],
+                        "weaknesses": []
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 10,
+                            "quote_text": "Saya cek slow query log dan jalankan explain untuk apakah query-nya melakukan full table scan Kalau iya, langkah pertama biasanya menabakan index yang tepat.",
+                            "supports": "strength",
+                            "start_ms": null,
+                            "end_ms": null,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 10,
+                            "quote_text": "saya pakai eager loading dengan width di Laravel supaya jadi satu query saja Untuk data yang jarang berubah, saya tambahkan caching di redis dengan waktu kada luars sekitar 5 menit.",
+                            "supports": "strength",
+                            "start_ms": null,
+                            "end_ms": null,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        }
+                    ]
+                },
+                {
+                    "score": {
+                        "criterion_id": 2,
+                        "score": 7.5,
+                        "rationale": "Kandidat menjelaskan metode diagnosis bug race condition dengan jelas menggunakan structured logging dan perbandingan timestamp, menunjukkan kemampuan pemecahan masalah.",
+                        "strengths": [
+                            "Mendiagnosis race condition dengan menambahkan structured logging dan membandingkan timestamp worker."
+                        ],
+                        "weaknesses": []
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 8,
+                            "quote_text": "saya menemukannya dengan nambahkan Structure Logging lalu membandingkan timestamp dari dua worker yang berjalan bersamaan.",
+                            "supports": "strength",
+                            "start_ms": 42200,
+                            "end_ms": 50600,
+                            "is_verified": true,
+                            "match_method": "normalized",
+                            "match_score": null,
+                            "matched_text": null
+                        }
+                    ]
+                },
+                {
+                    "score": {
+                        "criterion_id": 3,
+                        "score": null,
+                        "rationale": "Tidak ada jawaban untuk pertanyaan menjelaskan API kepada non-programmer. Tidak ada bukti kemampuan komunikasi teknis ke non-teknis.",
+                        "strengths": [],
+                        "weaknesses": []
+                    },
+                    "quotes": []
+                },
+                {
+                    "score": {
+                        "criterion_id": 4,
+                        "score": null,
+                        "rationale": "Jawaban untuk pertanyaan code review (answer_id 9) terlalu rusak akibat transkripsi sehingga tidak dapat dipahami. Tidak ada bukti lain tentang kerja tim.",
+                        "strengths": [],
+                        "weaknesses": []
+                    },
+                    "quotes": []
+                }
+            ]
+        },
+        {
+            "model": "deepseek/deepseek-v4-pro",
+            "run": 3,
+            "model_reported": "deepseek/deepseek-v4-pro",
+            "scores": {
+                "1": 8,
+                "2": 7.5,
+                "3": null,
+                "4": 2.5
+            },
+            "weighted": 6.92,
+            "quotes": 5,
+            "verification": {
+                "exact": 3,
+                "normalized": 1,
+                "fuzzy": 1,
+                "similar": 0,
+                "none": 0,
+                "dropped_quotes": 0,
+                "reattributed": 0,
+                "ignored_criteria": 0,
+                "missing_criteria": 0,
+                "snapped_scores": 0
+            },
+            "prompt_tokens": 1750,
+            "completion_tokens": 4380,
+            "reasoning_tokens": 3410,
+            "cost_usd": 0.0081843982,
+            "latency_ms": 66987,
+            "finish_reason": "stop",
+            "overall_summary": "Kandidat memiliki pengalaman teknis yang kuat di backend: memimpin migrasi database dan menerapkan optimasi query dengan pendekatan sistematis. Ia juga mampu mendiagnosis bug sulit seperti race condition melalui structured logging. Namun, tidak ada respons untuk pertanyaan tentang komunikasi teknis ke non-teknis, dan respons tentang kerjasama tim terlalu singkat tanpa conttoh nyata.",
+            "rows": [
+                {
+                    "score": {
+                        "criterion_id": 1,
+                        "score": 8,
+                        "rationale": "Kandidat menunjukkan pengalaman memimpin migrasi database dan mencangani query lambat dengan langkah konkret: indexing, batch processing, slow query log, explain, eager loading, dan caching Redis. Namun, tidak disebukan hasil terukur atau dampak optimasi.",
+                        "strengths": [
+                            "Memimpin migrasi database dari MySQL ke PostgreSQL dan mengoptimasi query lambat dengan indexing serta batch processing.",
+                            "Menggunakan pendekatan sistematis untuk mendiagnosis query lambat: slow query log, explain, composite index, eager loading, dan caching Redis."
+                        ],
+                        "weaknesses": []
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 7,
+                            "quote_text": "saya memimpin migrasi database dari MySQL ke PostgreSQL selama 3 bulan dengan dimatikan orang Tantang entera besar nya adalah kweri yang lambat di label transseksi. jadi saya menambahkan index dan mengubah beberapa query menjadi batch processing",
+                            "supports": "strength",
+                            "start_ms": 10000,
+                            "end_ms": 32400,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 10,
+                            "quote_text": "saya cek slow query log dan jalankan explain untuk apakah query-nya melakukan full table scan Kalau iya, langkah pertama biasanya menabakan index yang tepat. Misalnya komposit index di kolom yang dipakai diware dan order by",
+                            "supports": "strength",
+                            "start_ms": null,
+                            "end_ms": null,
+                            "is_verified": true,
+                            "match_method": "normalized",
+                            "match_score": null,
+                            "matched_text": null
+                        }
+                    ]
+                },
+                {
+                    "score": {
+                        "criterion_id": 2,
+                        "score": 7.5,
+                        "rationale": "Kandidat memberi contoh konkret bug sulit (race condition) dan menjelaskan cara menemukannya dengan structured logging dan perbandingan timestamp. Langkah jelas, tetapi tidak merinci penyelesaian atau pelajaran yang diambil.",
+                        "strengths": [
+                            "Mendiagnosis race condition yang sulit dengan menambahkan structured logging dan membantingkan timestamp dua worker."
+                        ],
+                        "weaknesses": []
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 8,
+                            "quote_text": "race condition di payment QE Saya menemukannya dengan nambahkan Structure Logging lalau membandingkan timestamp dari dua worker yang berjalan bersamaan.",
+                            "supports": "strength",
+                            "start_ms": 33400,
+                            "end_ms": 50600,
+                            "is_verified": false,
+                            "match_method": "fuzzy",
+                            "match_score": 0.9934,
+                            "matched_text": "race condition di payment qe saya menemukannya dengan nambahkan structure logging lalu membandingkan timestamp dari dua worker yang berjalan bersamaan"
+                        }
+                    ]
+                },
+                {
+                    "score": {
+                        "criterion_id": 3,
+                        "score": null,
+                        "rationale": "Tidak ada jawaban yang menjawab pertanyaan tentang menjelaskan API kepada non-programmer.",
+                        "strengths": [],
+                        "weaknesses": []
+                    },
+                    "quotes": []
+                },
+                {
+                    "score": {
+                        "criterion_id": 4,
+                        "score": 2.5,
+                        "rationale": "Jawaban sangat singkat dan hanya menunjukkan kesedian bertanya, tetapi tidak ada conttoh konkret tentang penolakan code review.",
+                        "strengths": [
+                            "Bersedia bertanya atau meminta klarifikasi setelah code review ditolak."
+                        ],
+                        "weaknesses": [
+                            "Jawaban tidak memberi conttoh konkret atau situasi nyata tentang penolakan code review."
+                        ]
+                    },
+                    "quotes": [
+                        {
+                            "answer_id": 9,
+                            "quote_text": "kalau 4nya bisa ditabar, bisa bisa ditanyain 2-3nya karena sering kali refiur mulia etxkesi yang saya lewatkan",
+                            "supports": "strength",
+                            "start_ms": 50800,
+                            "end_ms": 59200,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        },
+                        {
+                            "answer_id": 9,
+                            "quote_text": "kalau 4nya bisa ditabar, bisa bisa ditanyain 2-3nya karena sering kali refiur mulia etxkesi yang saya lewatkan",
+                            "supports": "weakness",
+                            "start_ms": 50800,
+                            "end_ms": 59200,
+                            "is_verified": true,
+                            "match_method": "exact",
+                            "match_score": null,
+                            "matched_text": null
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

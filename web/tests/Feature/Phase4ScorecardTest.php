@@ -117,6 +117,37 @@ class Phase4ScorecardTest extends TestCase
         return app(ScorecardGenerator::class);
     }
 
+    public function test_model_comparison_writes_a_report_and_changes_nothing_in_the_database(): void
+    {
+        $this->fakeServices($this->reply());
+        $out = sys_get_temp_dir().'/hirenote-compare-'.uniqid();
+
+        $this->artisan('hirenote:scorecard-compare', ['session' => $this->session->id, '--model' => ['vendor/model-a', 'vendor/model-b'],
+            '--runs' => 2, '--out' => $out])->assertSuccessful();
+
+        // Each model got its own requests; the .env model was not used.
+        $models = Http::recorded(fn (Request $r) => str_ends_with($r->url(), '/chat/completions'))->map(fn ($p) => $p[0]['model'])->values()->all();
+        $this->assertSame(['vendor/model-a', 'vendor/model-a', 'vendor/model-b', 'vendor/model-b'], $models);
+
+        // A comparison is not a scorecard: no result row, no run counted, status untouched.
+        $this->session->refresh();
+        $this->assertNull($this->session->analysisResult);
+        $this->assertSame(0, (int) $this->session->scorecard_runs);
+        $this->assertSame('ready_for_review', $this->session->status);
+
+        $files = glob("{$out}/*_llm-compare_sesi{$this->session->id}.json");
+        $this->assertCount(1, $files);
+        $report = json_decode(file_get_contents($files[0]), true);
+        $this->assertCount(4, $report['runs']);
+        $run = $report['runs'][0];
+        $this->assertSame(7.5, $run['scores'][$this->c['tech']]);
+        $this->assertNull($run['scores'][$this->c['team']], 'out-of-scale score becomes "no evidence", as in a real scorecard');
+        $this->assertSame(1, $run['verification']['missing_criteria']);
+        $this->assertSame(7.5, $run['weighted']);
+        array_map('unlink', $files);
+        @rmdir($out);
+    }
+
     public function test_test_data_only_provider_refuses_participant_sessions(): void
     {
         $this->session->update(['is_test_data' => false]);

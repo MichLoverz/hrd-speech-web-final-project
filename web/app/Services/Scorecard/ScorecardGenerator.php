@@ -51,7 +51,12 @@ class ScorecardGenerator
         return null;
     }
 
-    public function generate(InterviewSession $session, string $condition = 'full'): AnalysisResult
+    /**
+     * Everything up to, but not including, saving: guards, retrieval, LLM, validation and quote
+     * verification. Writes nothing, so experiments can run it as often as they like.
+     * $llm overrides the configured client (e.g. another model for a comparison).
+     */
+    public function draft(InterviewSession $session, string $condition = 'full', ?ChatClient $llm = null): ScorecardDraft
     {
         if (! in_array($condition, ScorecardPrompt::CONDITIONS, true)) {
             throw new \InvalidArgumentException("unknown condition {$condition}");
@@ -63,13 +68,21 @@ class ScorecardGenerator
         $session->load('candidate.jobOpening.criteria.questions', 'answers.question');
         $evidence = $condition === 'retrieval' ? $this->retriever->retrieve($session) : null;
 
-        $response = $this->llm->complete($this->prompt->messages($session, $condition, $evidence), $this->prompt->schema(), 'scorecard');
+        $response = ($llm ?? $this->llm)->complete($this->prompt->messages($session, $condition, $evidence), $this->prompt->schema(), 'scorecard');
         $data = $response->json();
         if (! is_array($data) || ! is_array($data['criteria'] ?? null)) {
             throw new ScorecardInvalid('Model tidak mengembalikan JSON kartu skor yang valid: '.mb_substr($response->content, 0, 300));
         }
 
         [$rows, $stats] = $this->interpret($data, $session);
+
+        return new ScorecardDraft($response, $data, $rows, $stats, $evidence, $condition);
+    }
+
+    public function generate(InterviewSession $session, string $condition = 'full'): AnalysisResult
+    {
+        $draft = $this->draft($session, $condition);
+        [$response, $data, $rows, $stats, $evidence] = [$draft->response, $draft->data, $draft->rows, $draft->stats, $draft->evidence];
 
         return DB::transaction(function () use ($session, $condition, $response, $data, $rows, $stats, $evidence) {
             $result = AnalysisResult::updateOrCreate(['interview_session_id' => $session->id], [
