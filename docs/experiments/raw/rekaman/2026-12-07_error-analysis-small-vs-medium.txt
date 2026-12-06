@@ -1,0 +1,108 @@
+A = small (20261207-030307_small-uji100.csv), B = medium (20261207-031231_medium-uji100.csv), test blocks U1-U2, 100 recordings
+
+kelompok     kata       A salah        B salah
+inggris       115     33 (28.7%)      19 (16.5%)
+angka          31      2 ( 6.5%)       0 ( 0.0%)
+filler         30     25 (83.3%)      28 (93.3%)
+indonesia     968    100 (10.3%)      59 ( 6.1%)
+sisipan                      12              9
+
+bagian dari semua kata salah (S+D): A {'inggris': '21%', 'indonesia': '62%', 'filler': '16%', 'angka': '1%'}  B {'indonesia': '56%', 'inggris': '18%', 'filler': '26%'}
+
+== istilah Inggris yang salah (ref -> A | B)
+  test             {'tes': 3}  |  {'tes': 3}
+  restart          {'research': 1}  |  {'research': 1}
+  cache            {'kej': 1}  |  {'kej': 1}
+  ssl              {'kedah': 1}  |  {'luar': 1}
+  autoscaling      {'scaling': 1}  |  {'scaling': 1}
+  login            {'logik': 1}  |  {'logik': 1}
+  registry         {'∅': 1}  |  {'registri': 1}
+  backend          {'back': 1, 'backhand': 1}  |  -
+  postgresql       {'sul': 1}  |  {'postraysul': 1}
+  debuggingnya     {'di': 1}  |  {'dibagingnya': 1}
+  feature          {'fitur': 1}  |  {'fitur': 1}
+  laravel          {'rfl': 1}  |  {'clarafel': 1}
+  sprint           {'∅': 1}  |  {'spring': 1}
+  queue            {'koe': 1}  |  {'qe': 1}
+  postmortem       {'postdortem': 1}  |  {'bottom': 1}
+  rate             {'red': 1}  |  {'red': 1}
+  transaction      {'transaksi': 1}  |  -
+  standup          -  |  {'two': 1}
+  index            -  |  {'indeks': 1}
+  mobile           {'∅': 1}  |  -
+  log              {'lok': 1}  |  -
+  migrationnya     {'∅': 1}  |  -
+  pull             {'puluh': 1}  |  -
+  developer        {'poor': 1}  |  -
+  planning         {'landing': 1}  |  -
+  tag              {'text': 1}  |  -
+  memory           {'memori': 1}  |  -
+  request          {'koe': 1}  |  -
+  api              {'ipi': 1}  |  -
+  form             {'∅': 1}  |  -
+  cloud            {'laut': 1}  |  -
+  slack            {'select': 1}  |  -
+
+== angka yang salah
+  1000       {'3000': 1}  |  -
+  6          {'nemenja': 1}  |  -
+
+== filler
+  eh     tot 7  small {'∅': 2}  medium {'∅': 5}
+  hmm    tot 8  small {'migrisenya': 1, 'baginya': 1, '∅': 6}  medium {'∅': 8}
+  eee    tot 15  small {'di': 1, '∅': 14}  medium {'di': 1, '∅': 13, 'nya': 1}
+
+== 15 kata Indonesia paling sering salah (A)
+  di               {'ditengah': 1, '∅': 1, 'deform': 1, 'diregisteri': 1, 'disprint': 1}  |  medium {'study': 1}
+  persen           {'∅': 3}  |  medium {'∅': 3}
+  terakhir         {'prahir': 1, 'kahir': 1}  |  medium -
+  kolom            {'kolong': 2}  |  medium {'kolong': 1, 'kolok': 1}
+  rilis            {'release': 2}  |  medium {'release': 1}
+  keterlambatan    {'keralambatan': 1, 'terlambatan': 1}  |  medium {'kerelambatan': 1}
+  ekspektasi       {'ekspetasi': 2}  |  medium {'ekspetasi': 2}
+  anda             {'ada': 1}  |  medium -
+  futsal           {'pursal': 1}  |  medium {'bursal': 1}
+  dicek            {'cek': 1}  |  medium {'cek': 1}
+  tanggal          {'pangkal': 1}  |  medium -
+  jadwal           {'jatoh': 1}  |  medium {'jatuh': 1}
+  tengah           {'∅': 1}  |  medium -
+  pemesanan        {'pemesana': 1}  |  medium {'pesanan': 1, 'pemasaran': 1}
+  tersimpan        {'tersempan': 1}  |  medium {'bersimpan': 1}
+
+== 8 kalimat terburuk A (wer) dengan B
+[U1-005 S05 rapi] s=0.5833 m=0.1667
+  REF Notifikasi ke aplikasi mobile dikirim lewat queue supaya tidak memperlambat request utama.
+  SML Notifikasi keaplikasi mobil dikirim lewat Koe supaya tidak memperlambat dari Koe Sutama.
+  MED Notifikasi ke aplikasi mobile dikirim lewat QE supaya tidak memperlambat di request utama.
+[U2-009 S02 rapi] s=0.5 m=0.5
+  REF Pernah, layanan login kami mati selama 45 menit karena sertifikat SSL kedaluwarsa.
+  SML Pernah layanan logik kami mati sama 45 menit karena Certificate SL Kedah Luharsa.
+  MED Pernah, layanan logik kami mati selama 45 menit karena sertifikat SL ke dalam luar sana.
+[U2-019 S02 rapi] s=0.4167 m=0.0
+  REF Saya pernah membimbing developer junior lewat sesi pair programming 2 kali seminggu.
+  SML Saya pernah nunggu bimbing ke fellow poor junior lewat sesi pair programming dua kali seminggu.
+  MED Saya pernah membimbing developer junior lewat sesi pair programming dua kali seminggu.
+[U2-001 S02 rapi] s=0.375 m=0.0
+  REF Boleh ceritakan proyek backend terakhir yang Anda kerjakan?
+  SML Boleh ceritakan proyek Back & Prahir yang ada kerjakan?
+  MED Boleh ceritakan proyek backend terakhir yang Anda kerjakan?
+[U2-048 S02 lisan] s=0.375 m=0.125
+  REF Lalu, eee, bagaimana cara perusahaan menilai kinerja developer?
+  SML lalu bagaimana cara peluusan menilai ginojad developer.
+  MED Lalu bagaimana cara perusahaan menilai kinerja developer
+[U2-002 S02 rapi] s=0.3333 m=0.25
+  REF Proyek terakhir saya adalah sistem reservasi lapangan futsal dengan Laravel dan PostgreSQL.
+  SML Proyek terakhir saya adalah sistem reservasi lapangan Pursal dengan RFL dan Postgres SUL.
+  MED Proyek terakhir saya adalah sistem Reservasi Lapangan Bursal dengan Clarafel dan PostRay-SUL.
+[U2-034 S02 rapi] s=0.3333 m=0.0
+  REF Proses pengisian data kami batasi per 1000 baris supaya database tidak terbebani.
+  SML Proses mengisian data kami batasi perl 3000 baris supaya database tidak terbebadi.
+  MED Proses pengisian data kami batasi per 1000 baris supaya database tidak terbebani.
+[U1-019 S05 rapi] s=0.3333 m=0.1667
+  REF Unit test untuk modul pembayaran kami wajib mencakup semua kemungkinan status transaksi.
+  SML Unit tes untuk model pembaikan kami wajib mencukup semua kemungkinan status transaksi.
+  MED Unit tes untuk modul pembayaran kami wajib mencekup semua kemungkinan status transaksi.
+
+== WER tanpa filler (eee/eh/hmm dibuang dari acuan dan hasil)
+  A       dengan filler 0.1503  tanpa filler 0.1338  (lisan tanpa filler 0.1206)
+  B       dengan filler 0.1005  tanpa filler 0.0799  (lisan tanpa filler 0.0508)
