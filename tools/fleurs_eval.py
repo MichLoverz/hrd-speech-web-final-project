@@ -107,6 +107,33 @@ def load_audio(path: Path) -> np.ndarray:
     return audio
 
 
+def peak_memory_mb() -> float | None:
+    """Peak working set of this process (model + audio + Python), Windows only; None elsewhere."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class PMC(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                        ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                        ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                        ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+
+        pmc = PMC()
+        pmc.cb = ctypes.sizeof(PMC)
+        kernel32, psapi = ctypes.windll.kernel32, ctypes.windll.psapi
+        # Declared types matter on 64-bit: the default int return truncates the process handle.
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
+        handle = kernel32.GetCurrentProcess()
+        if not psapi.GetProcessMemoryInfo(handle, ctypes.byref(pmc), pmc.cb):
+            return None
+        return round(pmc.PeakWorkingSetSize / 1e6, 1)
+    except Exception:
+        return None
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--download", action="store_true", help="fetch the corpus and exit")
@@ -161,6 +188,9 @@ def main() -> None:
         details.append({"id": r["id"], "filename": r["filename"], "gender": r["gender"],
                         "duration_s": round(dur, 2), "inference_ms": t.inference_ms,
                         "rtf": t.real_time_factor, "wer_num": round(one.wer, 4),
+                        "avg_logprob": None if t.avg_logprob is None else round(t.avg_logprob, 4),
+                        "no_speech_prob": None if t.no_speech_prob is None else round(t.no_speech_prob, 4),
+                        "ref_words": len(normalise(ref, numbers=True, punct=a.punct).split()),
                         "ref": ref, "hyp": t.text})
         if i % 10 == 0 or i == len(rows):
             print(f"  {i}/{len(rows)}  audio {audio_s/60:.1f} min  elapsed {(time.time()-t_start)/60:.1f} min",
@@ -179,6 +209,7 @@ def main() -> None:
         "cer_raw": round(raw.cer, 4), "cer_num": round(num.cer, 4),
         "S": num.substitutions, "D": num.deletions, "I": num.insertions,
         "ref_col": a.ref_col, "punct": a.punct, "seed": a.seed,
+        "load_seconds": engine.load_seconds, "peak_memory_mb": peak_memory_mb(),
     }
 
     print(f"\n{'utterances':<22}{summary['utterances']}")

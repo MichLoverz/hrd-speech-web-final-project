@@ -1,0 +1,32 @@
+utterances 200, audio 41.2 min
+
+               WER     CER  CPU min    RTF
+small       0.1591  0.0456      7.2  0.176
+medium      0.0908  0.0271     17.7  0.429
+
+cost per call: inference_ms = fixed + per_s * duration_s
+  small   fixed    1354 ms   per audio second     66 ms
+  medium  fixed    3438 ms   per audio second    151 ms
+
+projected re-transcription time for 30 min of speech, by typical segment length:
+  segments of  3 s ->  600 calls -> medium  38.9 min
+  segments of  5 s ->  360 calls -> medium  25.2 min
+  segments of  8 s ->  225 calls -> medium  17.4 min
+  segments of 12 s ->  150 calls -> medium  13.1 min
+
+spearman(small avg_logprob, small per-utterance WER) = -0.681   (negative = lower confidence goes with more errors)
+spearman(small avg_logprob, errors medium removes)     = -0.388   (negative = medium helps most where small was unsure)
+utterances where medium is better / same / worse: 119 / 60 / 21
+
+ re-transcribed  audio %  confidence   random   oracle
+             0%        0      0.1591   0.1591   0.1591
+            10%       11      0.1433   0.1523   0.1294
+            20%       19      0.1325   0.1454   0.1120
+            30%       29      0.1211   0.1386   0.1017
+            40%       39      0.1144   0.1320   0.0939
+            50%       48      0.1063   0.1250   0.0887
+            60%       58      0.1014   0.1177   0.0838
+            70%       69      0.0975   0.1114   0.0838
+            80%       78      0.0944   0.1044   0.0838
+            90%       89      0.0929   0.0976   0.0841
+           100%      100      0.0908   0.0908   0.0908
