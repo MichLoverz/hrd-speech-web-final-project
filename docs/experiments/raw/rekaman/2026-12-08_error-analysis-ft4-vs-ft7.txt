@@ -1,0 +1,111 @@
+A = small fine-tuned on 4 blocks (20261207-115749_small-ft4-uji100.csv), B = small fine-tuned on 7 blocks (20261208-030107_small-ft7-uji100.csv), test blocks U1-U2, 100 recordings
+
+kelompok     kata       A salah        B salah
+inggris       115     37 (32.2%)      27 (23.5%)
+angka          31      0 ( 0.0%)       1 ( 3.2%)
+filler         30      5 (16.7%)       5 (16.7%)
+indonesia     968     93 ( 9.6%)      90 ( 9.3%)
+sisipan                      11             12
+
+bagian dari semua kata salah (S+D): A {'indonesia': '69%', 'inggris': '27%', 'filler': '4%'}  B {'indonesia': '73%', 'inggris': '22%', 'angka': '1%', 'filler': '4%'}
+
+== istilah Inggris yang salah (ref -> A | B)
+  backend          {'backhand': 1, 'end': 1}  |  {'backhand': 2}
+  log              {'lok': 1, 'lokaplikasi': 1}  |  {'lokaplikasi': 1}
+  debuggingnya     {'baginya': 1}  |  {'baginya': 1}
+  chat             {'cat': 1}  |  {'cat': 1}
+  queue            {'coe': 1}  |  {'qe': 1}
+  openapi          {'api': 1}  |  {'api': 1}
+  hackathon        {'heketon': 1}  |  {'heketon': 1}
+  restart          {'research': 1}  |  {'research': 1}
+  laravel          {'rfl': 1}  |  {'rrvl': 1}
+  request          {'coes': 1}  |  {'quest': 1}
+  programming      {'∅': 1}  |  {'∅': 1}
+  brute            {'bruteforce': 1}  |  {'bruteforce': 1}
+  registry         {'register': 1}  |  {'register': 1}
+  databasenya      {'basenya': 1}  |  {'basenya': 1}
+  login            {'logi': 1}  |  {'logi': 1}
+  cloud            {'laut': 1}  |  {'laut': 1}
+  postmortem       {'postdortem': 1}  |  {'postdortem': 1}
+  force            {'∅': 1}  |  {'∅': 1}
+  pair             {'perprogramming': 1}  |  {'perprogramming': 1}
+  password         {'pasor': 1}  |  {'pasor': 1}
+  limit            {'∅': 1}  |  {'∅': 1}
+  planning         {'landing': 1}  |  {'landing': 1}
+  feature          {'fitur': 1}  |  {'fitur': 1}
+  ssl              {'dalam': 1}  |  {'dalam': 1}
+  rate             {'redlimit': 1}  |  {'redlimit': 1}
+  standup          {'up': 1}  |  -
+  docker           {'doker': 1}  |  -
+  index            {'indeks': 1}  |  -
+  gateway          {'getaway': 1}  |  -
+  chrome           {'prong': 1}  |  -
+  script           {'skrip': 1}  |  -
+  pipeline         {'papan': 1}  |  -
+  call             {'∅': 1}  |  -
+  form             -  |  {'∅': 1}
+  retrospective    {'retrospektif': 1}  |  -
+  flag             {'flake': 1}  |  -
+
+== angka yang salah
+  6          -  |  {'jauh': 1}
+
+== filler
+  eee    tot 15  small {}  medium {}
+  eh     tot 7  small {'eee': 2}  medium {'eee': 2}
+  hmm    tot 8  small {'eee': 2, '∅': 1}  medium {'eee': 2, '∅': 1}
+
+== 15 kata Indonesia paling sering salah (A)
+  setiap           {'sedia': 1, 'tiap': 2}  |  medium {'tiaptiap': 1, 'tiapbagi': 1}
+  pemesanan        {'pemesangan': 1, 'pemesana': 1}  |  medium {'pemesana': 1}
+  hp               {'hape': 2}  |  medium {'hape': 1}
+  rilis            {'release': 2}  |  medium {'release': 1}
+  halaman          {'∅': 1, 'halman': 1}  |  medium {'∅': 1, 'halman': 1}
+  keterlambatan    {'kerelambatan': 1, 'terlambatan': 1}  |  medium {'kerelambatan': 1, 'terlambatan': 1}
+  ekspektasi       {'ekspetasi': 2}  |  medium {'ekspetasi': 2}
+  pengalaman       {'pengaman': 1, 'mengalaman': 1}  |  medium {'pengaman': 1, 'mengalaman': 1}
+  terakhir         {'prahir': 1}  |  medium {'prahir': 1}
+  futsal           {'pursal': 1}  |  medium {'pursal': 1}
+  kolom            {'kolon': 1}  |  medium -
+  jadwal           {'jatuh': 1}  |  medium -
+  tengah           {'penajalan': 1}  |  medium {'penajalan': 1}
+  jalan            {'∅': 1}  |  medium {'∅': 1}
+  tersimpan        {'bersimpan': 1}  |  medium {'bersimpan': 1}
+
+== 8 kalimat terburuk A (wer) dengan B
+[U2-009 S02 rapi] s=0.5 m=0.5
+  REF Pernah, layanan login kami mati selama 45 menit karena sertifikat SSL kedaluwarsa.
+  SML Pernah layanan logi kami mati sama 45 menit karena sertifikat SL ke dalam luarsa.
+  MED Pernah layanan logi kami mati sama 45 menit karena sertifikat SL ke dalam Warsaw.
+[U1-025 S05 rapi] s=0.5 m=0.5833
+  REF Kami memakai rate limit di halaman login untuk mencegah serangan brute force.
+  SML Kami memakai RedLimit di halman login untuk mencegah sarangan BruteForce.
+  MED Kami memakai RedLimit di halman login untuk mencaga sarangan BruteForce.
+[U2-019 S02 rapi] s=0.4167 m=0.4167
+  REF Saya pernah membimbing developer junior lewat sesi pair programming 2 kali seminggu.
+  SML Saya pernah menunjuk bimbing developer Jr. lewat sesi perprogramming dua kali seminggu.
+  MED Saya pernah nampak bimbing developer Jr. lewat sesi perprogramming dua kali seminggu.
+[U1-023 S05 lisan] s=0.4 m=0.4
+  REF Log aplikasi, eee, tidak boleh mencatat password atau nomor kartu.
+  SML Lokaplikasi, eee, tidak mencatat pasor atau nomor kartu.
+  MED Lokaplikasi, eee, tidak mencatat pasor atau nomor kartu.
+[U2-018 S02 rapi] s=0.3846 m=0.1538
+  REF Sprint planning dan retrospective tetap kami lakukan lewat video call setiap 2 minggu.
+  SML Sprint landing dan retrospektif tetap kami lahukan lewat videokol setiap dua minggu.
+  MED Sprint landing dan retrospective tetap kami lahukan lewat video call setiap dua minggu.
+[U2-005 S02 rapi] s=0.3333 m=0.3333
+  REF Database-nya kami backup setiap 6 jam ke penyimpanan cloud.
+  SML Data base-nya kami backup setiap 6 jam ke penyimpanan laut.
+  MED Data base-nya kami backup setiap 6 jam ke penyimpanan laut.
+[U1-005 S05 rapi] s=0.3333 m=0.3333
+  REF Notifikasi ke aplikasi mobile dikirim lewat queue supaya tidak memperlambat request utama.
+  SML Notifikasi ke aplikasi mobile dikirim melewat coe supaya tidak memperlambat dari coes utama.
+  MED Notifikasi ke aplikasi mobile dikirim melewat QE supaya tidak memperlambat dari quest utama.
+[U2-030 S02 rapi] s=0.3 m=0.3
+  REF Bagaimana cara Anda mengubah struktur tabel besar tanpa menghentikan layanan?
+  SML Bagaimana cara Anda mengubah suk total besar tanpa menghatikan layanan?
+  MED Bagaimana cara Anda mengubah suku total besar tanpa menghatikan layanan?
+
+== WER tanpa filler (eee/eh/hmm dibuang dari acuan dan hasil)
+  A       dengan filler 0.1276  tanpa filler 0.1266  (lisan tanpa filler 0.0921)
+  B       dengan filler 0.1180  tanpa filler 0.1167  (lisan tanpa filler 0.0825)

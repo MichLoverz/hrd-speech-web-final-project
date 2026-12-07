@@ -49,3 +49,29 @@ Model: `openai/whisper-small` dilatih di Kaggle (GPU T4, 2000 step, batch 16, lr
 4. Kurva dev (FLEURS id): 0,151 di step 250, 0,138 di step 500, lalu mendatar 0,135–0,143 sampai step 2000; loss latih turun ke 0,002 (menghafal 200 kalimat).
 
 Kesimpulan sementara: dengan 4 blok, fine-tune **belum** menyamai `medium` pada kata sungguhan. Ini uji coba; angka akhir menunggu 8 blok latih.
+
+## 2026-12-08 — fine-tune dengan 7 blok latih (ledger baris 25)
+
+Konfigurasi sama dengan baris 24 (2000 step, batch 16, lr 1e-5); yang berubah hanya data sendiri: blok L1–L6 dan L8 (349 rekaman, 40,6 menit, 7 pembicara). L7 tidak direkam; dataset ditutup di 9 ZIP. Hasil Kaggle: `2026-12-08_kaggle-ft7-hasil.json`.
+
+| U1 + U2 | WER | WER tanpa filler | istilah Inggris salah | kata Indonesia salah | filler tidak tertulis | RTF |
+|---|---|---|---|---|---|---|
+| `small` | 0,150 | 0,134 | 28,7% | 10,3% | 83% | 0,28 |
+| fine-tune 4 blok | 0,128 | 0,127 | 32,2% | 9,6% | 17% | 0,29 |
+| **fine-tune 7 blok** | **0,118** | **0,117** | **23,5%** | **9,3%** | 17% | 0,29 |
+| `medium` | 0,101 | 0,080 | 16,5% | 6,1% | 93% | 0,79 |
+
+Istilah Inggris dipisah menurut ada tidaknya di teks latih 7 blok:
+
+| | istilah ada di data latih (79) | istilah tidak ada (36) |
+|---|---|---|
+| `small` | 32% salah | 22% salah |
+| fine-tune 7 blok | **22%** salah | 28% salah |
+| `medium` | 19% salah | 11% salah |
+
+1. Menambah blok latih dari 4 ke 7 membuat istilah Inggris mulai membaik (32,2% → 23,5%). Perbaikannya terjadi pada istilah yang **ada** di data latih, dan hampir menyamai `medium`. Istilah yang tidak pernah didengar justru sedikit memburuk: model mempelajari kosakata, bukan cara menebak istilah baru.
+2. Tanpa filler, fine-tune 7 blok menutup sekitar sepertiga selisih `small`–`medium` (0,134 → 0,117; `medium` 0,080), dengan kecepatan tetap seperti `small` (RTF 0,29 vs 0,79).
+3. Di Kaggle: FLEURS id test 0,159 → 0,126; FLEURS en dev 0,066 → 0,071 (penurunan bahasa Inggris lebih kecil daripada run 4 blok, 0,077).
+4. Kurva dev mendatar setelah step 750 (0,142–0,147).
+
+Analisis: `2026-12-08_error-analysis-small-vs-ft7.txt`, `…-ft7-vs-medium.txt`, `…-ft4-vs-ft7.txt`.
