@@ -32,3 +32,20 @@ Kata acuan yang salah (substitusi + hapus), dibagi per jenis (`2026-12-07_error-
 | filler (eee/eh/hmm) | 30 | 83% | 93% |
 
 Batasan: kalimat dibaca, bukan wawancara spontan; hanya 2 pembicara uji; daftar istilah Inggris ditandai manual dari kosakata U1–U2. Sebagian "kesalahan" istilah adalah ejaan (test → tes, feature → fitur), bukan salah dengar.
+
+## 2026-12-07 — fine-tune pertama, 4 dari 8 blok latih (ledger baris 24)
+
+Model: `openai/whisper-small` dilatih di Kaggle (GPU T4, 2000 step, batch 16, lr 1e-5, fp16, gradient checkpointing, ±80 menit) dengan FLEURS id train + 1.000 kalimat FLEURS en_us + blok L1, L2, L3, L6 diulang 4× (200 rekaman, 23,4 menit, 4 pembicara). Dikonversi ke CTranslate2 float16 dan dinilai di laptop dengan mesin yang sama seperti baris 22–23. Hasil Kaggle lengkap: `2026-12-07_kaggle-ft4-hasil.json`.
+
+| U1 + U2 | WER | WER tanpa filler | istilah Inggris salah | kata Indonesia salah | filler tidak tertulis |
+|---|---|---|---|---|---|
+| `small` | 0,150 | 0,134 | 28,7% | 10,3% | 83% |
+| `small` fine-tune (4 blok) | 0,128 | 0,127 | 32,2% | 9,6% | 17% |
+| `medium` | **0,101** | **0,080** | **16,5%** | **6,1%** | 93% |
+
+1. Penurunan WER hampir seluruhnya dari **filler**: model belajar menulis "eee" seperti label. Tanpa filler, perbaikannya kecil (0,134 → 0,127).
+2. **Istilah Inggris tidak membaik.** 56 dari 115 kemunculan istilah di U1–U2 tidak pernah ada di 4 blok latih (antara lain Laravel, queue, login, SSL, backend), jadi model belum pernah mendengarnya. Model juga mulai menggabungkan kata ("RedLimit", "BruteForce").
+3. Di Kaggle: FLEURS id test 0,159 → 0,122 (kemungkinan besar dari FLEURS id train), FLEURS en dev 0,066 → 0,077 (bahasa Inggris sedikit memburuk).
+4. Kurva dev (FLEURS id): 0,151 di step 250, 0,138 di step 500, lalu mendatar 0,135–0,143 sampai step 2000; loss latih turun ke 0,002 (menghafal 200 kalimat).
+
+Kesimpulan sementara: dengan 4 blok, fine-tune **belum** menyamai `medium` pada kata sungguhan. Ini uji coba; angka akhir menunggu 8 blok latih.
