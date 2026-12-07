@@ -13,6 +13,15 @@ pip install -r requirements.txt
 
 Model faster-whisper diunduh otomatis ke `services/models/` saat pertama dipakai (`small` ≈ 480 MB, `medium` ≈ 1,5 GB). Folder ini di-ignore git.
 
+### Mengganti model transkrip final
+
+Bawaan `small`. Untuk memakai model lain, isi `HIRENOTE_FINAL_MODEL` di `services/.env` lalu jalankan ulang uvicorn:
+
+- nama ukuran Whisper (`medium`, …), atau
+- folder model CTranslate2, relatif terhadap `services/`, misalnya hasil fine-tune: ekstrak `whisper-small-hirenote-ct2.zip` dari output Kaggle ke `services/models/whisper-small-hirenote/`, lalu `HIRENOTE_FINAL_MODEL=models/whisper-small-hirenote`.
+
+Kalau folder itu tidak berisi `model.bin`, service menolak start dengan pesan yang menyebut path-nya. Ini disengaja supaya tidak diam-diam memakai model lain. Model partial tetap `base`. Nama model yang tercatat di tiap segmen (`asr_model`) memakai nama foldernya, misalnya `faster-whisper/whisper-small-hirenote/int8`, sehingga transkrip lama dan baru bisa dibedakan. `/health` dan browser hanya melihat nama folder, bukan path lengkap.
+
 ## Akses dan batas pemakaian (ADR-012)
 
 - Rahasia bersama dengan Laravel ada di `services/.env` (`HIRENOTE_SERVICE_SECRET`, git-ignored, contoh di `.env.example`). Buat dari folder `web/` dengan `php artisan hirenote:asr-secret`.

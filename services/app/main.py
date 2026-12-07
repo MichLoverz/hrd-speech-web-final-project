@@ -69,7 +69,7 @@ from app.asr.diarizer import OnlineDiarizer
 from app.asr.engine import WhisperEngine
 from app.asr.questions import DEFAULT_TRIGGER_PHRASES, QuestionTracker
 from app.asr.streamer import StreamingTranscriber, TranscriptEvent
-from app.config import DEFAULT, AsrConfig, SAMPLE_RATE
+from app.config import DEFAULT, AsrConfig, SAMPLE_RATE, final_model_from_env
 from app.nlp.embedder import DEFAULT_EMBED_MODEL, get_embedder, loaded_models
 from app.security import KEY_HEADER, Claims, TokenError, UsageLedger, default_ledger_path, key_ok, load_secret, verify_token
 
@@ -94,6 +94,8 @@ def require_key(x_hirenote_key: str | None = Header(default=None)) -> None:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    global CONFIG
+    CONFIG = AsrConfig(**{**DEFAULT.to_dict(), "model_size": final_model_from_env(DEFAULT.model_size)})
     t0 = time.time()
     ENGINES["final"] = WhisperEngine(CONFIG)
     if CONFIG.partial_model_size and CONFIG.partial_model_size != CONFIG.model_size:
@@ -123,7 +125,7 @@ def health() -> dict:
         "ok": bool(ENGINES),
         "final_model": ENGINES["final"].name if ENGINES else None,
         "partial_model": ENGINES.get("partial", ENGINES.get("final")).name if ENGINES else None,
-        "config": CONFIG.to_dict(),
+        "config": CONFIG.public_dict(),
         "embed_model_default": DEFAULT_EMBED_MODEL,
         "embed_models_loaded": loaded_models(),
         "auth": bool(SECRET),
@@ -247,7 +249,7 @@ async def asr_stream(ws: WebSocket) -> None:
                     "speaker_model": transcriber.diarizer.model_name if transcriber.diarizer else None,
                     "sample_rate": SAMPLE_RATE,
                     "prompt_used": prompt,
-                    "config": transcriber.config.to_dict(),
+                    "config": transcriber.config.public_dict(),
                 })
             elif cmd.get("type") == "set_question":
                 if transcriber is not None and transcriber.question_tracker is not None:

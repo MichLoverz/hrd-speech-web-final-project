@@ -20,7 +20,7 @@ os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 import numpy as np
 from faster_whisper import WhisperModel
 
-from app.config import AsrConfig, MODELS_DIR, SAMPLE_RATE
+from app.config import AsrConfig, MODELS_DIR, SAMPLE_RATE, model_label
 
 
 @dataclass
@@ -62,7 +62,7 @@ class WhisperEngine:
 
     @property
     def name(self) -> str:
-        return f"faster-whisper/{self.model_size}/{self.config.compute_type}"
+        return f"faster-whisper/{model_label(self.model_size)}/{self.config.compute_type}"
 
     def transcribe(self, audio: np.ndarray, *, final: bool, initial_prompt: str | None = None,
                    language: str | None = "__config__") -> Transcription:

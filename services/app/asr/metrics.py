@@ -119,7 +119,7 @@ class RunRecorder:
         payload = {
             "label": self.label,
             "started_at": self.started_at.isoformat(timespec="seconds"),
-            "config": self.config.to_dict(),
+            "config": self.config.public_dict(),
             "machine": machine_info(),
             "summary": self.summary(),
             **(extra or {}),

@@ -36,7 +36,7 @@ class FakeTranscriber:
         self.partial_engine = SimpleNamespace(name="fake-base")
         self.diarizer = None
         self.question_tracker = None
-        self.config = SimpleNamespace(to_dict=lambda: {})
+        self.config = SimpleNamespace(to_dict=lambda: {}, public_dict=lambda: {})
         self.stats = {}
         self.initial_prompt = None
 

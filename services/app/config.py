@@ -49,5 +49,53 @@ class AsrConfig:
     def to_dict(self) -> dict:
         return asdict(self)
 
+    def public_dict(self) -> dict:
+        """to_dict() for anything that leaves this machine (/health, the browser, committed logs): model folder name, not its path."""
+        return {**asdict(self), "model_size": model_label(self.model_size)}
+
 
 DEFAULT = AsrConfig()
+
+FINAL_MODEL_ENV = "HIRENOTE_FINAL_MODEL"
+WHISPER_SIZES = ("tiny", "base", "small", "medium", "large-v1", "large-v2", "large-v3", "turbo")
+
+
+def env_value(name: str) -> str:
+    """Environment first, then services/.env (git-ignored), so uvicorn needs no extra flags."""
+    value = os.environ.get(name, "").strip()
+    if value:
+        return value
+    env_file = SERVICES_DIR / ".env"
+    if env_file.exists():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            key, sep, val = line.partition("=")
+            if sep and key.strip() == name:
+                return val.strip().strip('"').strip("'")
+    return ""
+
+
+def final_model_from_env(default: str = DEFAULT.model_size) -> str:
+    """
+    Model for FINAL transcripts in the running service: HIRENOTE_FINAL_MODEL, else `default`.
+
+    The value is a Whisper size name or a folder holding a CTranslate2 model, e.g. the
+    fine-tuned small from tools/dataset/finetune_whisper_small.ipynb. A relative folder is
+    taken from services/. A folder without model.bin is refused here, at startup, instead of
+    being handed to faster-whisper, which would treat it as a Hugging Face repo id and try
+    to download it.
+    """
+    value = env_value(FINAL_MODEL_ENV)
+    if not value or value in WHISPER_SIZES:
+        return value or default
+    path = Path(value)
+    if not path.is_absolute():
+        path = SERVICES_DIR / path
+    if not (path / "model.bin").is_file():
+        raise RuntimeError(f"{FINAL_MODEL_ENV}={value}: {path} is not a CTranslate2 model folder (no model.bin). "
+                           f"Fix the path, or empty the setting to use '{default}'.")
+    return str(path)
+
+
+def model_label(model: str) -> str:
+    """Short model name for logs, /health and the asr_model column (64 chars): a folder's name, never its full path."""
+    return Path(model).name

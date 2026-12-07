@@ -37,7 +37,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.config import SERVICES_DIR
+from app.config import SERVICES_DIR, env_value
 
 SECRET_ENV = "HIRENOTE_SERVICE_SECRET"
 KEY_HEADER = "X-HireNote-Key"
@@ -45,16 +45,7 @@ KEY_HEADER = "X-HireNote-Key"
 
 def load_secret() -> str:
     """Environment first, then services/.env (git-ignored), so uvicorn needs no extra flags."""
-    value = os.environ.get(SECRET_ENV, "").strip()
-    if value:
-        return value
-    env_file = SERVICES_DIR / ".env"
-    if env_file.exists():
-        for line in env_file.read_text(encoding="utf-8").splitlines():
-            key, sep, val = line.partition("=")
-            if sep and key.strip() == SECRET_ENV:
-                return val.strip().strip('"').strip("'")
-    return ""
+    return env_value(SECRET_ENV)
 
 
 def _b64(data: bytes) -> str:
