@@ -13,7 +13,7 @@
             <p class="mb-4">Bacakan atau tunjukkan teks berikut kepada kandidat sebelum wawancara dimulai. Versi teks: <span class="text-pencil">{{ App\Models\Consent::CURRENT_TEXT_VERSION }}</span>.</p>
 
             <blockquote class="border-l-2 border-ink pl-4 my-6 space-y-3">
-                <p>Wawancara ini akan direkam dan ditranskripsikan secara otomatis untuk membantu penilaian. Pemrosesan suara dilakukan di komputer pewawancara; rekaman audio tidak dikirim ke layanan pihak ketiga.</p>
+                <p>Wawancara ini akan direkam dan ditranskripsikan secara otomatis untuk membantu penilaian. Suara diproses dan disimpan di server HireNote sendiri, yang disewa dari penyedia cloud Amazon Web Services; rekaman audio tidak dikirim ke layanan AI atau layanan transkripsi pihak ketiga.</p>
                 <p>Untuk menyusun draf kartu skor, teks transkrip jawaban Anda dikirim ke layanan AI eksternal. Layanan yang dipakai tidak menggunakan data ini untuk melatih modelnya. Kartu skor hanya draf: penilaian akhir tetap dibuat dan disetujui oleh pewawancara.</p>
                 <p>Rekaman suara disimpan paling lama {{ app(\App\Services\Billing\Quota::class)->retentionDays($session) }} hari lalu dihapus otomatis. Transkrip dan kartu skor disimpan sebagai bagian dari catatan rekrutmen.</p>
                 <p>Kandidat berhak menolak perekaman; dalam hal itu wawancara tetap dapat dilakukan tanpa sistem ini.</p>

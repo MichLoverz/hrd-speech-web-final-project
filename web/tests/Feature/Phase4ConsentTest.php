@@ -35,17 +35,26 @@ class Phase4ConsentTest extends TestCase
         $this->session->consents()->create(['candidate_id' => $this->session->candidate_id, 'agreed_at' => now(), 'consent_text_version' => $version]);
     }
 
-    public function test_new_consent_is_v2_and_covers_external_ai(): void
+    public function test_new_consent_is_v3_and_covers_external_ai(): void
     {
         $this->actingAs($this->hrd)->get(route('recording.consent', $this->session))
             ->assertOk()
             ->assertSee('dikirim ke layanan AI eksternal')
+            ->assertSee('Amazon Web Services')
+            ->assertDontSee('komputer pewawancara')
             ->assertDontSee('teks lama');
 
         $this->actingAs($this->hrd)->post(route('recording.consent.store', $this->session), ['agree' => '1'])
             ->assertRedirect(route('live.show', $this->session));
 
         $this->assertTrue($this->session->allowsExternalAi());
+    }
+
+    public function test_v2_consent_still_covers_external_ai(): void
+    {
+        $this->consent('v2');
+
+        $this->assertTrue($this->session->allowsExternalAi(), 'v2 already named the external AI service; only the audio-location sentence changed in v3');
     }
 
     public function test_v1_consent_allows_recording_but_not_external_ai(): void
@@ -59,7 +68,7 @@ class Phase4ConsentTest extends TestCase
             ->assertSee('teks lama');
     }
 
-    public function test_renewing_an_old_consent_adds_v2_without_touching_the_recorded_session(): void
+    public function test_renewing_an_old_consent_adds_v3_without_touching_the_recorded_session(): void
     {
         $this->consent('v1');
         $this->session->update(['status' => 'ready_for_review', 'recording_mode' => 'question', 'started_at' => now()->subDay()]);
@@ -70,7 +79,7 @@ class Phase4ConsentTest extends TestCase
 
         $s = $this->session->fresh();
         $this->assertTrue($s->allowsExternalAi());
-        $this->assertSame(['v1', 'v2'], $s->consents()->orderBy('id')->pluck('consent_text_version')->all(), 'the old record is kept');
+        $this->assertSame(['v1', 'v3'], $s->consents()->orderBy('id')->pluck('consent_text_version')->all(), 'the old record is kept');
         $this->assertSame('ready_for_review', $s->status);
         $this->assertSame('question', $s->recording_mode);
         $this->assertEquals($startedAt, $s->started_at);
