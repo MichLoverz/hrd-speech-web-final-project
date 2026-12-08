@@ -1,0 +1,64 @@
+{
+  "label": "small-ft8-uji100",
+  "model": "services/models/whisper-small-hirenote-ft8",
+  "compute": "int8",
+  "threads": 12,
+  "set": "uji",
+  "utterances": 100,
+  "speakers": [
+    "S02",
+    "S05"
+  ],
+  "ref_words": 1144,
+  "audio_seconds": 709.6,
+  "inference_seconds": 215.0,
+  "rtf_median": 0.306,
+  "rtf_overall": 0.303,
+  "wer_raw": 0.1128,
+  "wer_num": 0.1084,
+  "cer_raw": 0.0338,
+  "cer_num": 0.032,
+  "S": 101,
+  "D": 11,
+  "I": 12,
+  "groups": {
+    "blok=U1": {
+      "n": 50,
+      "ref_words": 561,
+      "wer_num": 0.0927,
+      "cer_num": 0.026
+    },
+    "blok=U2": {
+      "n": 50,
+      "ref_words": 583,
+      "wer_num": 0.1235,
+      "cer_num": 0.0377
+    },
+    "peran=kandidat": {
+      "n": 84,
+      "ref_words": 982,
+      "wer_num": 0.113,
+      "cer_num": 0.032
+    },
+    "peran=pewawancara": {
+      "n": 16,
+      "ref_words": 162,
+      "wer_num": 0.0802,
+      "cer_num": 0.0318
+    },
+    "gaya=lisan": {
+      "n": 30,
+      "ref_words": 345,
+      "wer_num": 0.0783,
+      "cer_num": 0.0256
+    },
+    "gaya=rapi": {
+      "n": 70,
+      "ref_words": 799,
+      "wer_num": 0.1214,
+      "cer_num": 0.0346
+    }
+  },
+  "load_seconds": 1.31,
+  "peak_memory_mb": 734.5
+}

@@ -75,3 +75,20 @@ Istilah Inggris dipisah menurut ada tidaknya di teks latih 7 blok:
 4. Kurva dev mendatar setelah step 750 (0,142–0,147).
 
 Analisis: `2026-12-08_error-analysis-small-vs-ft7.txt`, `…-ft7-vs-medium.txt`, `…-ft4-vs-ft7.txt`.
+
+## 2026-12-09 — fine-tune dengan semua 8 blok latih (ledger baris 26)
+
+Blok L7 akhirnya masuk (pembicara S10). Konfigurasi sama; data sendiri = L1–L8 (399 rekaman, 47,0 menit, 8 pembicara). Cakupan istilah uji oleh teks latih hanya naik 69% → 70%. Hasil Kaggle: `2026-12-09_kaggle-ft8-hasil.json`.
+
+| U1 + U2 | WER | WER tanpa filler | istilah Inggris salah | kata Indonesia salah | RTF |
+|---|---|---|---|---|---|
+| `small` | 0,150 | 0,134 | 28,7% | 10,3% | 0,28 |
+| fine-tune 7 blok | 0,118 | 0,117 | 23,5% | 9,3% | 0,29 |
+| **fine-tune 8 blok** | **0,108** | **0,107** | 25,2% | **8,0%** | 0,31 |
+| `medium` | 0,101 | 0,080 | 16,5% | 6,1% | 0,79 |
+
+Istilah Inggris menurut ada tidaknya di teks latih 8 blok: ada (81 kemunculan) — `small` 31%, fine-tune 8 blok **20%**, `medium` 19%; tidak ada (34) — `small` 24%, fine-tune 7 blok 29%, fine-tune 8 blok **38%**, `medium` 12%.
+
+1. Perbaikan dari 7 ke 8 blok terutama pada kata Indonesia (9,3% → 8,0%); WER keseluruhan 0,118 → 0,108 (11 kesalahan lebih sedikit dari 1.144 kata, jadi selisihnya kecil dan masih bisa dipengaruhi kebetulan).
+2. Istilah yang ada di data latih kini setara `medium` (20% vs 19%). Istilah yang tidak pernah didengar makin buruk (38%; hanya 34 kemunculan, jadi angkanya kasar). Untuk wawancara sungguhan dengan istilah baru, `initial_prompt` dari pertanyaan lowongan tetap diperlukan.
+3. Menjadi model live (ADR-016: lebih baik dari fine-tune 7 blok di U1–U2).

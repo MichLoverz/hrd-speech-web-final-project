@@ -1,0 +1,109 @@
+A = small fine-tuned on 8 blocks (20261209-050704_small-ft8-uji100.csv), B = medium (20261207-031231_medium-uji100.csv), test blocks U1-U2, 100 recordings
+
+kelompok     kata       A salah        B salah
+inggris       115     29 (25.2%)      19 (16.5%)
+angka          31      1 ( 3.2%)       0 ( 0.0%)
+filler         30      5 (16.7%)      28 (93.3%)
+indonesia     968     77 ( 8.0%)      59 ( 6.1%)
+sisipan                      12              9
+
+bagian dari semua kata salah (S+D): A {'indonesia': '69%', 'inggris': '26%', 'angka': '1%', 'filler': '4%'}  B {'indonesia': '56%', 'inggris': '18%', 'filler': '26%'}
+
+== istilah Inggris yang salah (ref -> A | B)
+  test             -  |  {'tes': 3}
+  login            {'logi': 1}  |  {'logik': 1}
+  feature          {'fitur': 1}  |  {'fitur': 1}
+  debuggingnya     {'buggingnya': 1}  |  {'dibagingnya': 1}
+  ssl              {'dalam': 1}  |  {'luar': 1}
+  backend          {'backhand': 2}  |  -
+  laravel          {'aravell': 1}  |  {'clarafel': 1}
+  queue            {'core': 1}  |  {'qe': 1}
+  rate             {'redlimit': 1}  |  {'red': 1}
+  registry         {'register': 1}  |  {'registri': 1}
+  restart          {'research': 1}  |  {'research': 1}
+  postmortem       {'postdortem': 1}  |  {'bottom': 1}
+  postgresql       {'sql': 1}  |  {'postraysul': 1}
+  programming      {'∅': 1}  |  -
+  hackathon        {'heketon': 1}  |  -
+  sprint           -  |  {'spring': 1}
+  cloud            {'laut': 1}  |  -
+  chat             {'cat': 1}  |  -
+  standup          -  |  {'two': 1}
+  force            {'∅': 1}  |  -
+  limit            {'∅': 1}  |  -
+  cache            -  |  {'kej': 1}
+  request          {'kues': 1}  |  -
+  flag             {'flake': 1}  |  -
+  planning         {'landing': 1}  |  -
+  call             {'∅': 1}  |  -
+  live             {'life': 1}  |  -
+  databasenya      {'basenya': 1}  |  -
+  index            -  |  {'indeks': 1}
+  log              {'lokaplikasi': 1}  |  -
+  brute            {'bruteforce': 1}  |  -
+  pair             {'perprogramming': 1}  |  -
+  autoscaling      -  |  {'scaling': 1}
+  openapi          {'api': 1}  |  -
+
+== angka yang salah
+  6          {'jauh': 1}  |  -
+
+== filler
+  hmm    tot 8  small {'eee': 2, '∅': 1}  medium {'∅': 8}
+  eh     tot 7  small {'eee': 2}  medium {'∅': 5}
+  eee    tot 15  small {}  medium {'di': 1, '∅': 13, 'nya': 1}
+
+== 15 kata Indonesia paling sering salah (A)
+  setiap           {'tiaptiap': 1, 'tiap': 1}  |  medium -
+  keterlambatan    {'kerelambatan': 1, 'terlambatan': 1}  |  medium {'kerelambatan': 1}
+  prediksinya      {'prediksenya': 1, 'predictinya': 1}  |  medium -
+  ekspektasi       {'ekspetasi': 2}  |  medium {'ekspetasi': 2}
+  pengalaman       {'pengaman': 1, 'mengalaman': 1}  |  medium -
+  terakhir         {'prahir': 1}  |  medium -
+  futsal           {'sal': 1}  |  medium {'bursal': 1}
+  pemesanan        {'pemesana': 1}  |  medium {'pesanan': 1, 'pemasaran': 1}
+  tersimpan        {'bersimpan': 1}  |  medium {'bersimpan': 1}
+  selama           {'sama': 1}  |  medium -
+  kedaluwarsa      {'luarsa': 1}  |  medium {'sana': 1}
+  jam              {'∅': 1}  |  medium -
+  tertentu         {'pertentu': 1}  |  medium -
+  membagikannya    {'membagiannya': 1}  |  medium -
+  tersebar         {'tesegar': 1}  |  medium {'tesebar': 1}
+
+== 8 kalimat terburuk A (wer) dengan B
+[U2-009 S02 rapi] s=0.5 m=0.5
+  REF Pernah, layanan login kami mati selama 45 menit karena sertifikat SSL kedaluwarsa.
+  SML Pernah layanan logi kami mati sama 45 menit karena sertifikat SL ke dalam luarsa.
+  MED Pernah, layanan logik kami mati selama 45 menit karena sertifikat SL ke dalam luar sana.
+[U2-002 S02 rapi] s=0.4167 m=0.25
+  REF Proyek terakhir saya adalah sistem reservasi lapangan futsal dengan Laravel dan PostgreSQL.
+  SML Proyek terakhir saya adalah sistem reservasi lapangan per sal dengan Aravell dan Postgre SQL.
+  MED Proyek terakhir saya adalah sistem Reservasi Lapangan Bursal dengan Clarafel dan PostRay-SUL.
+[U2-019 S02 rapi] s=0.4167 m=0.0
+  REF Saya pernah membimbing developer junior lewat sesi pair programming 2 kali seminggu.
+  SML Saya pernah menambah bimbing developer Jr. lewat sesi perprogramming dua kali seminggu.
+  MED Saya pernah membimbing developer junior lewat sesi pair programming dua kali seminggu.
+[U1-025 S05 rapi] s=0.4167 m=0.1667
+  REF Kami memakai rate limit di halaman login untuk mencegah serangan brute force.
+  SML Kami memakai RedLimit di halaman login untuk mencegah sarangan BruteForce.
+  MED Kami memakai red limit di halaman login untuk menjaga serangan brute force.
+[U2-005 S02 rapi] s=0.3333 m=0.0
+  REF Database-nya kami backup setiap 6 jam ke penyimpanan cloud.
+  SML Data base-nya kami backup setiap 6 jam ke penyimpanan laut.
+  MED Databasenya kami backup setiap 6 jam ke penyimpanan cloud
+[U2-025 S02 rapi] s=0.3333 m=0.4167
+  REF Waktu muat halaman utama kami turun menjadi 1,5 detik setelah gambarnya dikompres.
+  SML Wadum war halaman utama kami turun menjadi 1,5 detik setelah gambarnya di kompres.
+  MED Waktum warhalaman utama kami turun menjadi 1,5 detik setelah gambarnya di kompres.
+[U1-005 S05 rapi] s=0.3333 m=0.1667
+  REF Notifikasi ke aplikasi mobile dikirim lewat queue supaya tidak memperlambat request utama.
+  SML Notifikasi ke aplikasi mobile dikirim melewat Core supaya tidak memperlambat dari kues utama.
+  MED Notifikasi ke aplikasi mobile dikirim lewat QE supaya tidak memperlambat di request utama.
+[U2-018 S02 rapi] s=0.3077 m=0.0769
+  REF Sprint planning dan retrospective tetap kami lakukan lewat video call setiap 2 minggu.
+  SML Sprint landing dan retrospective tetap kami lahukan lewat videokol setiap 2 minggu.
+  MED Spring planning dan retrospective tetap kami lakukan lewat video call setiap dua minggu.
+
+== WER tanpa filler (eee/eh/hmm dibuang dari acuan dan hasil)
+  A       dengan filler 0.1084  tanpa filler 0.1068  (lisan tanpa filler 0.0698)
+  B       dengan filler 0.1005  tanpa filler 0.0799  (lisan tanpa filler 0.0508)
