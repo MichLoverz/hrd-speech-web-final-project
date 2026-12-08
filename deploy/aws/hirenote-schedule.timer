@@ -1,0 +1,10 @@
+# /etc/systemd/system/hirenote-schedule.timer — the "cron every minute" Laravel expects.
+[Unit]
+Description=Run the HireNote scheduler every minute
+
+[Timer]
+OnCalendar=minutely
+Persistent=true
+
+[Install]
+WantedBy=timers.target

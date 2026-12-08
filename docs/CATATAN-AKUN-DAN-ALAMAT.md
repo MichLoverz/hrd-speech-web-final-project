@@ -22,6 +22,18 @@ Nama tampilan: Admin HireNote, Dewi Anggraini (HRD), Bagus Prasetyo (pewawancara
 | Database | MariaDB XAMPP, host `127.0.0.1`, db `hirenote`, user `root`, sandi kosong |
 | phpMyAdmin (kalau Apache XAMPP dinyalakan) | <http://localhost/phpmyadmin> |
 
+## Alamat produksi (AWS, sampai pertengahan Januari 2027)
+
+Panduan lengkap: `docs/deploy-aws.md`. Server hanya menyala saat dipakai.
+
+| Apa | Alamat / letak |
+|---|---|
+| Aplikasi web | <https://hirenote.my.id> (domain dibeli 2026-12-09) |
+| ASR service — cek hidup | <https://hirenote.my.id/health> |
+| Server | EC2 `hirenote`, Ubuntu 24.04, Elastic IP (dicatat setelah dibuat); SSH dengan kunci `hirenote-key.pem` di folder `.ssh` pengguna, di luar repo |
+| Database | MariaDB di server, db/user `hirenote`, hanya localhost |
+| Akun aplikasi di server | **bukan** `password`: kata sandi acak dibuat saat instalasi (deploy-aws.md C5), disimpan di password manager, tidak ditulis di repo |
+
 ## Paket akun (ADR-015)
 
 Akun HRD baru memakai **Uji coba** (5 sesi, maks 30 menit, rekaman disimpan 30 hari). Untuk demo, tes dua orang, dan perekaman peserta, login sebagai admin → **Pengguna** → kolom Paket → pilih **Tahunan** → **Aktifkan** (90 menit, simpan 365 hari). Tidak ada pembayaran yang diproses.
@@ -32,13 +44,14 @@ Akun HRD baru memakai **Uji coba** (5 sesi, maks 30 menit, rekaman disimpan 30 h
 |---|---|---|
 | Gemini API, tier gratis (Fase 4, **hanya untuk data uji**) | `LLM_API_KEY` dengan `LLM_PROVIDER=gemini` | buat di <https://aistudio.google.com> → *Get API key*. Cek dengan `php artisan llm:ping`. Jangan tempel key di chat |
 | Rahasia bersama Laravel ↔ service ASR (ADR-012) | `ASR_SECRET` di `web/.env` = `HIRENOTE_SERVICE_SECRET` di `services/.env` | dibuat acak oleh `php artisan hirenote:asr-secret`; tidak perlu dicatat atau dilihat. Kalau bocor: `--rotate`, lalu restart uvicorn dan `php artisan serve` |
-| OpenRouter (eksperimen dan data peserta, berbayar) | `LLM_API_KEY` dengan `LLM_PROVIDER=openrouter`, `LLM_BASE_URL=https://openrouter.ai/api/v1`, `LLM_TEST_DATA_ONLY=false` | belum dibuat; top-up ±$10 menjelang eksperimen (ADR-009). `.env` sudah di-ignore git |
+| OpenRouter (eksperimen dan data peserta, berbayar) | `LLM_API_KEY` dengan `LLM_PROVIDER=openrouter`, `LLM_BASE_URL=https://openrouter.ai/api/v1`, `LLM_TEST_DATA_ONLY=false` | aktif; batas pemakaian key $3 (sisa ±$2,90 per 2026-12-09). Key yang sama dipakai di server. `.env` sudah di-ignore git |
 
 ## Model lokal yang harus ada (`services/models/`, git-ignored)
 
 | Model | Cara dapat |
 |---|---|
 | faster-whisper `base` dan `small` | otomatis saat service pertama jalan |
+| `whisper-small-hirenote-ft8` (model live, ADR-016) | hasil fine-tune 8 blok, dikonversi dari output Kaggle; dipilih lewat `HIRENOTE_FINAL_MODEL` di `services/.env`. Di server diunggah dengan `scp` (deploy-aws.md D1) |
 | Speaker embedding `3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx` | `python scripts/download_models.py` (di `services/`, venv aktif) |
 
 ## Data contoh (seeder)

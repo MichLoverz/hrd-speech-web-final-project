@@ -1,0 +1,18 @@
+# /etc/systemd/system/hirenote-asr.service — ASR + NLP service (FastAPI/uvicorn), local only.
+# Model for final transcripts: HIRENOTE_FINAL_MODEL in services/.env (ADR-016).
+[Unit]
+Description=HireNote ASR service (faster-whisper, uvicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/var/www/hirenote/services
+ExecStart=/var/www/hirenote/services/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8765
+Restart=always
+RestartSec=5
+# Models load at start (~5-10 s); give it time before systemd gives up.
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

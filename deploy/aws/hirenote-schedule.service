@@ -1,0 +1,10 @@
+# /etc/systemd/system/hirenote-schedule.service — runs Laravel's scheduler once (hourly audio purge, ADR-013).
+# Triggered every minute by hirenote-schedule.timer.
+[Unit]
+Description=HireNote Laravel scheduler (one run)
+
+[Service]
+Type=oneshot
+User=www-data
+WorkingDirectory=/var/www/hirenote/web
+ExecStart=/usr/bin/php artisan schedule:run

@@ -1,0 +1,33 @@
+# HireNote on one EC2 server (docs/deploy-aws.md). Copy to /etc/caddy/Caddyfile.
+# Caddy gets and renews the Let's Encrypt certificate itself (ports 80 and 443 must be open).
+#   browser --HTTPS--> Caddy :443 --> ASR service 127.0.0.1:8765 (/asr/stream WebSocket, /health)
+#                                \-> Laravel via PHP-FPM (everything else)
+# /asr/transcribe and /nlp/embed are NOT exposed: Laravel calls them on 127.0.0.1.
+hirenote.my.id {
+	encode zstd gzip
+
+	@asr path /asr/stream /health
+	handle @asr {
+		reverse_proxy 127.0.0.1:8765
+	}
+
+	handle {
+		root * /var/www/hirenote/web/public
+		php_fastcgi unix//run/php/php8.3-fpm.sock
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	log {
+		output file /var/log/caddy/hirenote.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+	}
+}

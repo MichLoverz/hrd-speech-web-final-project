@@ -1,0 +1,16 @@
+# /etc/systemd/system/hirenote-queue.service — Laravel queue worker (scorecard generation, ADR-010).
+[Unit]
+Description=HireNote Laravel queue worker
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+User=www-data
+WorkingDirectory=/var/www/hirenote/web
+# --max-time: restart the worker hourly so code/config changes are picked up without a manual restart.
+ExecStart=/usr/bin/php artisan queue:work --sleep=3 --max-time=3600
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
