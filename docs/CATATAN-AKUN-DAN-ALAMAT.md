@@ -30,7 +30,7 @@ Panduan lengkap: `docs/deploy-aws.md`. Server hanya menyala saat dipakai.
 |---|---|
 | Aplikasi web | <https://hirenote.my.id> (domain dibeli 2026-12-09) |
 | ASR service — cek hidup | <https://hirenote.my.id/health> |
-| Server | EC2 `hirenote`, Ubuntu 24.04, Elastic IP (dicatat setelah dibuat); SSH dengan kunci `hirenote-key.pem` di folder `.ssh` pengguna, di luar repo |
+| Server | EC2 `hirenote` (`i-0efe28055e7a6a2f8`), `c7i.xlarge`, Ubuntu 24.04, region Sydney (ap-southeast-2). Elastic IP **54.66.167.232**. SSH: `ssh -i ~/.ssh/hirenote-key.pem ubuntu@54.66.167.232` (kunci di luar repo; SSH hanya dari IP rumah yang terdaftar di security group `hirenote-sg`) |
 | Database | MariaDB di server, db/user `hirenote`, hanya localhost |
 | Akun aplikasi di server | **bukan** `password`: kata sandi acak dibuat saat instalasi (deploy-aws.md C5), disimpan di password manager, tidak ditulis di repo |
 

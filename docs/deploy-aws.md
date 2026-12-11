@@ -1,6 +1,6 @@
 # Deployment HireNote di AWS (satu server EC2)
 
-Target: HireNote online dengan HTTPS di domain sendiri sampai pertengahan Januari 2027, **dimatikan saat tidak dipakai** supaya biaya tetap di bawah kredit $100. Semua komponen di satu server Ubuntu 24.04:
+Target: HireNote online dengan HTTPS di domain sendiri sampai pertengahan Januari 2027, **dimatikan saat tidak dipakai** supaya biaya tetap di bawah kredit $120 ($100 + $20 dari misi "Explore AWS"). Semua komponen di satu server Ubuntu 24.04:
 
 ```
 browser --HTTPS--> Caddy :443 --> service ASR 127.0.0.1:8765 (/asr/stream WebSocket, /health)
@@ -10,7 +10,7 @@ browser --HTTPS--> Caddy :443 --> service ASR 127.0.0.1:8765 (/asr/stream WebSoc
 
 Domain: **hirenote.my.id** (dibeli 2026-12-09). File konfigurasi ada di `deploy/aws/`; ganti `IP_SERVER` dengan Elastic IP.
 
-Ukuran server: simulasi di laptop (2026-12-08, `cli/file_demo.py`, `small` + `base` real-time) menunjukkan 2 vCPU tertinggal, sedangkan **4 vCPU** cukup untuk satu wawancara sekaligus (teks final ±5 detik setelah berhenti bicara). Ukur ulang di server dengan alat yang sama (langkah E3) dan naikkan tipe instance kalau terlalu lambat.
+Ukuran server: **`c7i.xlarge`** di Sydney (Intel, 4 vCPU = 2 inti fisik, 8 GB). Rencana awal 2026-12-09 adalah `c7a.xlarge` (AMD, 4 vCPU = 4 inti), tetapi yang dibuat `c7i.xlarge`. Simulasi di laptop (2026-12-08, `cli/file_demo.py`, `small` + `base` real-time) menunjukkan 2 vCPU tertinggal, sedangkan **4 vCPU** cukup untuk satu wawancara sekaligus (teks final ±5 detik setelah berhenti bicara). Ukur ulang di server dengan alat yang sama (langkah E3) dan naikkan tipe instance kalau terlalu lambat. Hasil 2026-12-11: wawancara uji di hirenote.my.id berjalan dengan kecepatan transkripsi yang dinilai cukup oleh mahasiswa.
 
 ---
 
@@ -26,7 +26,7 @@ Ukuran server: simulasi di laptop (2026-12-08, `cli/file_demo.py`, `small` + `ba
 ## A. Konsol AWS
 
 ### A1. Region
-Kanan atas konsol: pilih **Asia Pacific (Jakarta) ap-southeast-3**, atau **Singapore ap-southeast-1** bila tipe instance yang dipilih tidak tersedia/terlalu mahal di Jakarta. Semua langkah berikut di region yang sama.
+Region: **Asia Pacific (Sydney) ap-southeast-2**. Akun memakai konsol "proyek" AWS yang terkunci ke satu region (Sydney); region lain butuh "fitur tingkat lanjut" yang tidak diaktifkan. Latensi Indonesia–Sydney menambah ±0,1 s, kecil dibanding latensi transkripsi (±3 s). Link langsung: `https://ap-southeast-2.console.aws.amazon.com/ec2/home?region=ap-southeast-2`. Semua langkah berikut di region yang sama.
 
 ### A2. Key pair (kunci SSH)
 EC2 → **Key pairs** → **Create key pair**: nama `hirenote-key`, tipe RSA, format `.pem`. File terunduh otomatis.
@@ -43,7 +43,7 @@ EC2 → **Instances** → **Launch instances**:
 |---|---|
 | Name | `hirenote` |
 | AMI | **Ubuntu Server 24.04 LTS**, arsitektur **64-bit (x86)** |
-| Instance type | **[diputuskan bersama]** 4 vCPU, bukan seri `t` (burstable). Kandidat: `c7i.xlarge` (4 vCPU, 8 GB) |
+| Instance type | **`c7i.xlarge`** (Intel, 4 vCPU, 8 GB, ±$0,233/jam di Sydney). Alternatif: `c7a.xlarge` (AMD, 4 vCPU = 4 inti fisik, lebih cepat, ±$0,27/jam) |
 | Key pair | `hirenote-key` |
 | Network settings → Edit | Create security group `hirenote-sg`: **SSH (22) dari My IP**, **HTTPS (443) dari Anywhere**, **HTTP (80) dari Anywhere** (dibutuhkan Let's Encrypt) |
 | Storage | **30 GiB gp3** |
@@ -136,9 +136,9 @@ $A config:cache && $A route:cache && $A view:cache
 
 **Wajib: ganti kata sandi akun bawaan** (seeder memakai `password`):
 ```bash
-sudo -u www-data php artisan tinker --execute='foreach (App\Models\User::all() as $u) { $p = Illuminate\Support\Str::password(16, symbols: false); $u->update(["password" => $p]); echo $u->email." ".$p.PHP_EOL; }'
+sudo -u www-data env XDG_CONFIG_HOME=/tmp/psysh-www HOME=/tmp php artisan tinker --execute='foreach (App\Models\User::all() as $u) { $p = Illuminate\Support\Str::password(16, symbols: false); $u->update(["password" => $p]); echo $u->email." ".$p.PHP_EOL; }'
 ```
-Simpan email + kata sandi yang tercetak di password manager. **Jangan** ditulis ke repo (repo publik).
+`env XDG_CONFIG_HOME=…` perlu karena tinker ingin menulis konfigurasi ke home `www-data` (`/var/www`) yang tidak boleh ditulis. Simpan email + kata sandi yang tercetak di password manager. **Jangan** ditulis ke repo (repo publik).
 
 ### C6. Service ASR (Python)
 ```bash
@@ -155,7 +155,9 @@ cd /var/www/hirenote
 sudo cp deploy/aws/php-hirenote.ini /etc/php/8.3/fpm/conf.d/99-hirenote.ini
 sudo systemctl restart php8.3-fpm
 sudo cp deploy/aws/Caddyfile /etc/caddy/Caddyfile
-sudo mkdir -p /var/log/caddy && sudo chown caddy:caddy /var/log/caddy
+sudo caddy validate --config /etc/caddy/Caddyfile
+# validate (sebagai root) membuat file log milik root -> Caddy gagal start dengan "permission denied"; betulkan pemiliknya:
+sudo mkdir -p /var/log/caddy && sudo chown -R caddy:caddy /var/log/caddy
 sudo usermod -aG www-data caddy        # Caddy harus boleh membuka socket PHP-FPM (kalau tidak: error 502)
 sudo cp deploy/aws/hirenote-*.service deploy/aws/hirenote-schedule.timer /etc/systemd/system/
 sudo systemctl daemon-reload
@@ -201,7 +203,7 @@ Log bila ada masalah: `journalctl -u hirenote-asr -n 100 --no-pager`, `tail -n 5
 
 - **Menyalakan:** EC2 → Instances → `hirenote` → Instance state → **Start**. Semua service hidup sendiri (systemd). Tunggu ±1 menit, cek `/health`.
 - **Mematikan:** Instance state → **Stop** (bukan Terminate). Saat mati yang ditagih hanya disk dan Elastic IP.
-- **Jaring pengaman (disarankan):** EventBridge → **Scheduler** → Create schedule: cron `0 23 * * ? *`, zona waktu **Asia/Jakarta**, target **EC2 StopInstances** dengan ID instance. Server mati otomatis tiap 23.00 WIB kalau lupa dimatikan.
+- **Jaring pengaman (opsional, tidak dipasang — keputusan 2026-12-11):** EventBridge → **Scheduler** → Create schedule: cron `0 23 * * ? *`, zona waktu **Asia/Jakarta**, target **EC2 StopInstances** dengan ID instance. Server mati otomatis tiap 23.00 WIB kalau lupa dimatikan. Cara lebih singkat di server sendiri: `echo '0 16 * * * root /sbin/shutdown -h now' | sudo tee /etc/cron.d/hirenote-stop` (16.00 UTC = 23.00 WIB). Tanpa keduanya, satu-satunya pengaman adalah email peringatan AWS Budgets.
 - **Kalau IP rumah/kampus berubah** dan SSH menolak: Security Group `hirenote-sg` → edit aturan SSH → My IP.
 - **Update kode:**
   ```bash
@@ -221,5 +223,18 @@ Log bila ada masalah: `journalctl -u hirenote-asr -n 100 --no-pager`, `tail -n 5
    ```
    Unduh ke laptop: `scp -i ... ubuntu@IP_SERVER:~/hirenote_*.sql.gz .` Simpan di luar repo.
 2. Janji di form SUS: akun uji dan rekaman responden dihapus paling lambat 31 Januari 2027. Menghapus server (langkah 3) memenuhinya untuk data di server; hapus juga dump bila tidak lagi diperlukan.
-3. EC2 → instance → **Terminate**. EC2 → Elastic IPs → **Release** (Elastic IP yang tidak terpakai tetap ditagih). Hapus jadwal EventBridge dan key pair.
+3. EC2 → instance → **Terminate**. EC2 → Elastic IPs → **Release** (Elastic IP yang tidak terpakai tetap ditagih). Hapus key pair (dan jadwal EventBridge bila pernah dibuat).
 4. Cek Billing esok harinya: tidak ada biaya berjalan.
+
+---
+
+## Perkiraan biaya (c7i.xlarge, Sydney)
+
+| Pos | Tarif | Bila menyala ±300 jam sampai pertengahan Januari |
+|---|---|---|
+| EC2 `c7i.xlarge` | ±$0,233/jam saat menyala | ±$70 |
+| Disk 30 GB gp3 | ±$0,10/GB-bulan (menyala atau mati) | ±$4 |
+| Elastic IP | $0,005/jam (menyala atau mati) | ±$4 |
+| **Total** | | **±$78** (kredit $120) |
+
+Menyala 24 jam terus ≈ $5,6/hari; selama ±5 minggu ≈ $200, melebihi kredit (habis sekitar akhir Desember). Jadi **matikan saat tidak dipakai** (F). Harga dari agregator harga AWS per Desember 2026; angka resmi ada di halaman harga EC2/Billing.
