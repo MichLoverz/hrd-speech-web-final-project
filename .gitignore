@@ -38,3 +38,6 @@ docs/screenshots/
 *.pptx
 *.xls
 *.xlsx
+
+# Project brief (prompt for the coding assistant): kept local only
+docs/brief/
