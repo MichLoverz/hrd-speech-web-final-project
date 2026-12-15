@@ -112,6 +112,15 @@ def index():
     return FileResponse(HERE / "static" / "index.html", headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/logo-icon.png")
+def logo_icon():
+    """HireNote logo icon, copied to data/ with the audio (kept out of the public repo)."""
+    f = DATA / "logo-icon.png"
+    if not f.exists():
+        raise HTTPException(404, "logo tidak ada")
+    return FileResponse(f, media_type="image/png", headers={"Cache-Control": "max-age=86400"})
+
+
 @app.get("/api/lab")
 def lab():
     return JSONResponse(LAB, headers={"Cache-Control": "no-cache"})

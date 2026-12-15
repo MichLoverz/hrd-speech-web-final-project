@@ -5,133 +5,154 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>ASR Lab · Whisper untuk wawancara IT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
+/* HireNote design system (docs/design-system.md): an interviewer's paper notes.
+   Paper, ink, pencil, highlighter. The highlighter is the only bold element. */
 :root{
   color-scheme: light;
-  --bg:#f9f9f9; --card:#ffffff; --text:#191919; --muted:#666666; --line:#e7e7e7; --axis:#c2c2c2; --soft:#f2f3f5;
-  --s1:#257de0; --s2:#f47230; --s3:#00b894;           /* categorical slots 1-3 (validated) */
-  --pre:var(--s1); --ft:var(--s2);                     /* pretrained vs fine-tune */
-  --sub-bg:#fde2e2; --sub-ink:#9b1c1c; --del-ink:#9b1c1c; --ins-bg:#fff1c2; --ins-ink:#7a4d00;
-  --accent:#1b64be;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    color-scheme: dark;
-    --bg:#0b0b0b; --card:#191919; --text:#efefef; --muted:#9c9c9c; --line:#303030; --axis:#474747; --soft:#242424;
-    --s1:#338ced; --s2:#e76624; --s3:#00a888;
-    --sub-bg:#4a1d1d; --sub-ink:#ffb4b4; --del-ink:#ff9d9d; --ins-bg:#3f3313; --ins-ink:#ffd98a;
-    --accent:#84b9f3;
-  }
+  --paper:#F4F5F1; --sheet:#FFFFFF; --rule:#DEE1DA; --ink:#1F2B3A; --ink-soft:#3D4A5B; --pencil:#646B74; --pencil-light:#B4B9C0;
+  --hl:#F5E663; --stamp:#2E6B4E; --danger:#9E3223;
+  --pre:#7C838C; --ft:#2A7A50;                 /* pretrained = neutral reference, fine-tune = stamp green */
+  --r1:#86B99B; --r2:#4E9270; --r3:#2E6B4E;    /* ordinal: 4 -> 7 -> 8 blocks of own data */
+  --bg:var(--paper); --card:var(--sheet); --text:var(--ink); --muted:var(--pencil); --line:var(--rule); --axis:var(--pencil-light); --soft:#EEF0EA;
+  --mono:"Courier Prime","Courier New",Courier,monospace;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
-h1{font-size:18px;margin:0}
-h1 small{font-weight:400;color:var(--muted);font-size:14px}
-h2{font-size:15px;margin:0 0 10px}
-h3{font-size:13px;margin:14px 0 6px;color:var(--muted);font-weight:600}
-nav{display:flex;gap:4px;margin-left:auto}
-nav button{border:0;background:none;padding:8px 12px;border-radius:8px;color:var(--muted);font-weight:600}
-nav button.on{background:var(--soft);color:var(--text)}
-.pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--muted)}
-main{max-width:1240px;margin:0 auto;padding:16px 24px 48px}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "IBM Plex Sans",system-ui,"Segoe UI",sans-serif;font-feature-settings:"tnum"}
+.hl{background:linear-gradient(100deg,rgba(245,230,99,0) .5%,var(--hl) 2.5%,var(--hl) 96%,rgba(245,230,99,0) 99%);padding:0 .18em;border-radius:.18em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+header{position:sticky;top:0;z-index:5;background:var(--sheet);border-bottom:1px solid var(--rule)}
+.bar{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+.brand img{height:30px;width:auto}
+.brand b{font-size:21px;font-weight:700;letter-spacing:-.01em}
+.brand .wm-hire{color:#132244}.brand .wm-note{color:#4062E8}
+.brand .lab{font-family:var(--mono);font-size:15px;color:var(--pencil);padding-left:9px;border-left:1px solid var(--rule)}
+.status{font-size:13px;color:var(--pencil);display:inline-flex;align-items:center;gap:6px}
+.status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pencil-light)}
+.status.ok::before{background:var(--stamp)}
+nav{display:flex;gap:2px;margin-left:auto}
+nav button{border:0;background:none;padding:8px 10px;border-radius:3px;color:var(--ink-soft);font:500 15px "IBM Plex Sans",sans-serif;cursor:pointer}
+nav button i{font-style:normal;font-family:var(--mono);color:var(--pencil);margin-right:6px;font-size:13px}
+nav button:hover{background:var(--soft)}
+nav button.on span{background:linear-gradient(100deg,rgba(245,230,99,0) .5%,var(--hl) 3%,var(--hl) 96%,rgba(245,230,99,0) 99%);padding:0 .2em;color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:8px 24px 56px}
 .tab{display:none}.tab.on{display:block}
+.intro{padding:26px 0 18px;max-width:860px}
+.bab{font-family:var(--mono);font-size:14px;color:var(--pencil)}
+.intro h1{font-size:33px;line-height:1.15;font-weight:600;margin:4px 0 8px;letter-spacing:-.015em}
+.intro p{font-size:17px;color:var(--ink-soft);margin:0}
+h2{font-size:17px;font-weight:600;margin:0 0 10px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--pencil);font-weight:600}
 .grid2{display:grid;grid-template-columns:340px 1fr;gap:16px}
 @media (max-width:920px){.grid2{grid-template-columns:1fr} nav{margin-left:0}}
 .col{display:flex;flex-direction:column;gap:16px;min-width:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
-.muted{color:var(--muted);font-size:13px}
+.card{background:var(--sheet);border:1px solid var(--rule);padding:18px 20px}
+.muted{color:var(--pencil);font-size:13px}
 p{margin:6px 0}
-button,select,input[type=file],textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+button,select,input[type=file],textarea{font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:3px;padding:8px 10px}
 button{cursor:pointer}
 button:hover:not(:disabled){background:var(--soft)}
-button:disabled{opacity:.55;cursor:default}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-button.primary:hover:not(:disabled){filter:brightness(1.08);background:var(--accent)}
-@media (prefers-color-scheme: dark){button.primary{color:#0b0b0b}}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+button.primary:hover:not(:disabled){background:var(--ink-soft)}
 select,textarea,input[type=file]{width:100%}
-textarea{resize:vertical;min-height:56px}
-.picks{display:grid;gap:8px}
-.picks button{text-align:left;display:flex;flex-direction:column}
-.picks button b{font-size:14px}
-.picks button span{font-size:12px;color:var(--muted)}
-.picks button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.checks{display:grid;grid-template-columns:1fr;gap:4px;margin:6px 0 10px}
+textarea{resize:vertical;min-height:56px;font-family:var(--mono)}
+.picks{display:grid;gap:0;border-top:1px solid var(--rule)}
+.picks button{text-align:left;display:grid;grid-template-columns:22px 1fr;gap:0 8px;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:10px 4px;background:none}
+.picks button em{font-style:normal;font-family:var(--mono);color:var(--pencil);grid-row:span 2}
+.picks button b{font-size:15px;font-weight:600}
+.picks button span{font-size:12.5px;color:var(--pencil)}
+.picks button.on b{background:linear-gradient(100deg,rgba(245,230,99,0) .5%,var(--hl) 3%,var(--hl) 96%,rgba(245,230,99,0) 99%);padding:0 .2em;justify-self:start}
+.checks{display:grid;grid-template-columns:1fr;gap:4px;margin:6px 0 12px}
 .checks label{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center;font-size:14px}
 .checks .na{flex-basis:100%;padding-left:38px;font-size:12px}
-.sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
-.ref{font-size:17px;margin:4px 0 10px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
+.ref{font-family:var(--mono);font-size:19px;line-height:1.5;margin:6px 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:12px;font-size:13px;color:var(--pencil)}
+.chips span+span::before{content:"· ";color:var(--pencil-light)}
+.pill{font-size:12px;padding:2px 8px;border:1px solid var(--rule);border-radius:3px;color:var(--pencil)}
 audio{width:100%}
-.spec-wrap{position:relative}
-canvas#spec{width:100%;height:190px;display:block;border-radius:6px;image-rendering:auto}
-.spec-pad{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(127,127,127,.16) 6px 8px);border-left:1.5px dashed var(--muted);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;padding:4px}
-.spec-axis{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
-.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
-.m{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.spec-wrap{position:relative;border:1px solid var(--rule)}
+canvas#spec{width:100%;height:190px;display:block}
+.spec-pad{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(135deg,var(--paper) 0 7px,#E3E6E0 7px 9px);border-left:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;color:var(--pencil);font:14px var(--mono);text-align:center;padding:4px}
+.spec-axis{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--pencil);margin-top:4px}
+.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.m{border:1px solid var(--rule);padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--sheet)}
+.m.main{border:1.5px solid var(--ink)}
 .m .top{display:flex;align-items:baseline;gap:8px}
-.m .name{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px}
-.m .wer{margin-left:auto;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
-.m .sub{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px}
-.m .txt{font-size:14px;line-height:1.7}
-.m.loading{opacity:.6}
-.tag{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--soft);color:var(--muted);font-weight:600}
-.tag.live{background:var(--accent);color:#fff}
-@media (prefers-color-scheme: dark){.tag.live{color:#0b0b0b}}
-.d-sub{background:var(--sub-bg);color:var(--sub-ink);border-radius:3px;padding:0 2px}
-.d-del{color:var(--del-ink);text-decoration:line-through;opacity:.85}
-.d-ins{background:var(--ins-bg);color:var(--ins-ink);border-radius:3px;padding:0 2px;font-style:italic}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);margin-top:8px;align-items:center}
+.m .name{font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:7px}
+.m .wer{margin-left:auto;font-size:22px;font-weight:600}
+.m .sub{font-size:12.5px;color:var(--pencil);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.m .txt{font-family:var(--mono);font-size:15px;line-height:1.7;border-top:1px solid var(--rule);padding-top:8px}
+.m.loading{opacity:.55}
+.tag{font:12px var(--mono);padding:0 6px;border:1px solid var(--rule);border-radius:3px;color:var(--ink-soft)}
+.tag.live{background:var(--stamp);border-color:var(--stamp);color:#fff}
+.tag.hire{border:0;padding:0 .3em;color:var(--ink);background:linear-gradient(100deg,rgba(245,230,99,0) .5%,var(--hl) 4%,var(--hl) 95%,rgba(245,230,99,0) 99%)}
+.d-sub{color:var(--danger);text-decoration:underline wavy var(--danger) 1px;text-underline-offset:4px}
+.d-del{color:var(--danger);text-decoration:line-through;opacity:.75}
+.d-ins{color:var(--pencil);text-decoration:underline dotted;text-underline-offset:4px;font-style:italic}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--pencil);margin-top:10px;align-items:center}
 .legend span{display:inline-flex;align-items:center;gap:6px}
-.error{background:#fee2e2;color:#991b1b;border-radius:10px;padding:10px 14px;font-size:13px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
-.tile .lbl{font-size:13px;color:var(--muted)}
-.tile .val{font-size:32px;font-weight:600;line-height:1.2}
-.tile .dl{font-size:13px;color:var(--muted)}
+.legend .d-sub,.legend .d-del,.legend .d-ins{font-family:var(--mono)}
+.error{background:#F6E3DF;color:var(--danger);border:1px solid #E8C4BC;padding:10px 14px;font-size:14px;margin-top:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;margin-bottom:16px;background:var(--sheet);border:1px solid var(--rule)}
+.tile{padding:16px 20px;border-right:1px solid var(--rule)}
+.tile:last-child{border-right:0}
+.tile .lbl{font-size:13px;color:var(--pencil)}
+.tile .val{font-size:33px;font-weight:600;line-height:1.25;margin:2px 0}
+.tile .dl{font-size:13px;color:var(--ink-soft)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
 @media (max-width:920px){.row2{grid-template-columns:1fr}}
 .mb{margin-bottom:16px}
-table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
-th{color:var(--muted);font-weight:600}
-tr.hl td{font-weight:600}
+th{color:var(--ink);font-weight:600;border-bottom:1.5px solid var(--ink)}
+tr.hl td{font-weight:600;background:#FBF7D6}
 .tablewrap{overflow-x:auto}
-.mult{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 20px}
+.mult{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 24px}
 svg{display:block;width:100%;height:auto;font-family:inherit;overflow:visible}
-svg text{fill:var(--muted);font-size:11px}
-svg .val{fill:var(--text);font-size:11px;font-variant-numeric:tabular-nums}
-svg .lbl{fill:var(--text);font-size:12px}
-#tip{position:fixed;pointer-events:none;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.15);z-index:20;display:none;max-width:280px}
+svg text{fill:var(--pencil);font-size:11px}
+svg .val{fill:var(--ink);font-size:11px;font-weight:600}
+svg .lbl{fill:var(--ink);font-size:12px}
+#tip{position:fixed;pointer-events:none;background:var(--sheet);color:var(--ink);border:1px solid var(--ink);border-radius:3px;padding:6px 10px;font-size:12.5px;z-index:20;display:none;max-width:280px}
 #tip b{display:block}
-.note{border-left:3px solid var(--axis);padding:4px 0 4px 12px;margin:8px 0;font-size:14px}
-dl.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:14px}
-dl.kv dt{color:var(--muted)}
+.note{border-left:2px solid var(--hl);padding:4px 0 4px 14px;margin:8px 0;font-size:15px}
+dl.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:14px}
+dl.kv dt{color:var(--pencil)}
 dl.kv dd{margin:0}
 .pipe{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
-.blk{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);flex:1 1 150px;min-width:150px}
-.blk b{display:block;font-size:14px}
-.blk span{font-size:12px;color:var(--muted)}
-.arrow{align-self:center;color:var(--muted);font-size:18px}
+.blk{border:1px solid var(--rule);padding:10px 12px;background:var(--paper);flex:1 1 150px;min-width:150px}
+.blk b{display:block;font-size:14.5px}
+.blk span{font-size:12.5px;color:var(--pencil)}
+.arrow{align-self:center;color:var(--pencil);font-size:18px}
 .encdec{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 @media (max-width:720px){.encdec{grid-template-columns:1fr}}
-.stack{border:1.5px solid var(--axis);border-radius:12px;padding:12px}
-.stack .layer{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0;background:var(--card);font-size:13px}
-code{font-size:12.5px;background:var(--soft);padding:1px 5px;border-radius:4px}
+.stack{border:1.5px solid var(--ink);padding:12px 14px}
+.stack .layer{border:1px solid var(--rule);padding:6px 10px;margin:6px 0;background:var(--paper);font-size:13.5px}
+code{font:13px var(--mono);background:var(--soft);padding:1px 5px;border-radius:3px}
 ul{margin:6px 0;padding-left:20px}
-li{margin:3px 0}
+li{margin:4px 0}
+footer{max-width:1240px;margin:0 auto;padding:0 24px 32px;font:13px var(--mono);color:var(--pencil)}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <header>
-  <h1>ASR Lab <small>· Whisper untuk wawancara IT berbahasa Indonesia</small></h1>
-  <span class="pill" id="status">memuat…</span>
+ <div class="bar">
+  <a class="brand" href="#coba"><img src="/logo-icon.png" alt="" onerror="this.remove()"><b><span class="wm-hire">Hire</span><span class="wm-note">Note</span></b><span class="lab">ASR Lab</span></a>
+  <span class="status" id="status">memuat…</span>
   <nav>
-    <button data-tab="coba" class="on">Coba Model</button>
-    <button data-tab="eval">Hasil Evaluasi</button>
-    <button data-tab="train">Fine-tune</button>
-    <button data-tab="arch">Arsitektur</button>
+    <button data-tab="coba" class="on"><i>1</i><span>Coba Model</span></button>
+    <button data-tab="eval"><i>2</i><span>Hasil Evaluasi</span></button>
+    <button data-tab="train"><i>3</i><span>Fine-tune</span></button>
+    <button data-tab="arch"><i>4</i><span>Arsitektur</span></button>
   </nav>
+ </div>
 </header>
 
 <main>
@@ -139,6 +160,7 @@ li{margin:3px 0}
 
 <!-- ======================= COBA MODEL ======================= -->
 <section class="tab on" id="tab-coba">
+  <div class="intro"><div class="bab">Bab 1</div><h1>Dengar, lihat, bandingkan</h1><p>Enam model Whisper menuliskan rekaman wawancara IT dari pembicara yang <span class="hl">tidak pernah didengar</span> saat training.</p></div>
  <div class="grid2">
   <div class="col">
     <div class="card">
@@ -203,6 +225,7 @@ li{margin:3px 0}
 
 <!-- ======================= HASIL EVALUASI ======================= -->
 <section class="tab" id="tab-eval">
+  <div class="intro"><div class="bab">Bab 2</div><h1>Fine-tune menurunkan WER small <span class="hl">28%</span></h1><p>100 rekaman uji, mesin dan normalisasi yang sama untuk semua model. Lebih kecil lebih baik.</p></div>
   <div class="tiles" id="tiles"></div>
   <div class="row2">
     <div class="card">
@@ -264,6 +287,7 @@ li{margin:3px 0}
 
 <!-- ======================= FINE-TUNE ======================= -->
 <section class="tab" id="tab-train">
+  <div class="intro"><div class="bab">Bab 3</div><h1>Dari 680.000 jam ke data kami</h1><p>Whisper small dilatih ulang seluruhnya dengan FLEURS dan 47 menit rekaman tim, lalu dipasang di HireNote.</p></div>
   <div class="row2">
     <div class="card">
       <h2>Kenapa fine-tune?</h2>
@@ -311,6 +335,7 @@ li{margin:3px 0}
 
 <!-- ======================= ARSITEKTUR ======================= -->
 <section class="tab" id="tab-arch">
+  <div class="intro"><div class="bab">Bab 4</div><h1>Di dalam Whisper</h1><p>Transformer encoder–decoder: encoder memahami audio, decoder menulis teks token demi token.</p></div>
   <div class="card mb">
     <h2>Whisper: Transformer encoder–decoder (sequence-to-sequence)</h2>
     <div class="pipe">
@@ -358,6 +383,7 @@ li{margin:3px 0}
   </div>
 </section>
 </main>
+<footer>HireNote · Deep Learning · angka dari docs/experiments (ledger baris 18–28)</footer>
 <div id="tip"></div>
 
 <script>
@@ -494,11 +520,8 @@ function scatter(points, {w = 520, h = 300}){
 }
 
 /* ---------------- spectrogram ---------------- */
-function rampStops(){
-  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
-  const light = ["#ffffff", "#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"];
-  const darkR = ["#191919", "#0e3d7e", "#1b64be", "#338ced", "#84b9f3", "#cce3fd"];
-  return (dark ? darkR : light).map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+function rampStops(){   // paper -> ink, like pencil on paper
+  return ["#FFFFFF", "#C9D3DC", "#6E869E", "#2F455C", "#1F2B3A"].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
 }
 function drawSpec(spec){
   const cv = $("spec"), ctx = cv.getContext("2d");
@@ -551,10 +574,10 @@ function renderModels(){
         if (stored) sub += `<span>tersimpan: WER ${f3(stored.wer)}</span>`;
       }
     } else body = `<span class="muted">belum dijalankan</span>`;
-    return `<div class="m${live && live.loading ? " loading" : ""}">
+    return `<div class="m${m.key === "ft8" ? " main" : ""}${live && live.loading ? " loading" : ""}">
       <div class="top"><span class="name"><i class="sw" style="background:${kindColor(m)}"></i>${esc(m.label)}</span>
         <span class="wer" data-tip="WER kalimat ini = (salah dengar + terlewat + sisipan) ÷ jumlah kata acuan">${wer}</span></div>
-      <div class="sub"><span>${m.params_m} jt parameter</span>${sub}</div>
+      <div class="sub">${m.key === "ft8" ? '<span class="tag hire">dipakai di HireNote</span>' : ""}<span>${m.params_m} jt parameter</span>${sub}</div>
       <div class="txt">${body}</div></div>`;
   }).join("");
   const anyLive = Object.values(state.live).some(x => x && !x.loading && !x.error);
@@ -575,7 +598,7 @@ async function selectSample(id){
   $("refText").textContent = s.ref;
   $("chips").innerHTML = [s.id, `pembicara ${s.kode}`, s.peran, `gaya ${s.gaya}`, `${dec(s.durasi, 1)} s`,
     s.n_inggris ? `${s.n_inggris} istilah Inggris` : null, s.n_filler ? `${s.n_filler} filler` : null]
-    .filter(Boolean).map(c => `<span class="pill">${esc(c)}</span>`).join("");
+    .filter(Boolean).map(c => `<span>${esc(c)}</span>`).join("");
   $("player").src = `/api/audio/${encodeURIComponent(id)}`;
   renderModels();
   try { drawSpec(await (await fetch(`/api/spec/${encodeURIComponent(id)}`)).json()); } catch (e) { showErr("Spektrogram gagal dimuat: " + e.message); }
@@ -594,7 +617,7 @@ $("file").addEventListener("change", async e => {
     document.querySelectorAll(".picks button").forEach(b => b.classList.remove("on"));
     $("srcLabel").textContent = "Audio upload";
     $("refText").textContent = state.cur.ref || "(tanpa teks acuan)";
-    $("chips").innerHTML = [f.name, `${dec(j.durasi, 1)} s`].map(c => `<span class="pill">${esc(c)}</span>`).join("");
+    $("chips").innerHTML = [f.name, `${dec(j.durasi, 1)} s`].map(c => `<span>${esc(c)}</span>`).join("");
     $("player").src = URL.createObjectURL(f);
     drawSpec(j.spec); renderModels();
     $("runBtn").scrollIntoView({behavior: "smooth", block: "center"});
@@ -632,7 +655,7 @@ function renderEval(){
     ["WER small + fine-tune 8 blok", f3(met.ft8.wer), `turun ${rel(met.small.wer, met.ft8.wer)}% relatif dari small`],
     ["WER Whisper medium", f3(met.medium.wer), `tapi ${dec(met.medium.rtf_median / met.ft8.rtf_median, 1)}× lebih lambat dari ft 8 blok`],
     ["Filler yang tidak tertulis", `${Math.round(met.small.per_kelas.filler.persen * 100)}% → ${Math.round(met.ft8.per_kelas.filler.persen * 100)}%`, "small → ft 8 blok"],
-  ].map(([l, v, d]) => `<div class="card tile"><div class="lbl">${l}</div><div class="val">${v}</div><div class="dl">${d}</div></div>`).join("");
+  ].map(([l, v, d], i) => `<div class="tile"><div class="lbl">${l}</div><div class="val">${i === 1 ? `<span class="hl">${v}</span>` : v}</div><div class="dl">${d}</div></div>`).join("");
 
   const maxW = Math.max(...lab.metrics.map(x => x.wer));
   $("werChart").innerHTML = hbar(lab.metrics.map(x => ({label: SHORT[x.key], value: x.wer, color: kindColor(M[x.key]),
@@ -683,7 +706,7 @@ function renderW2v(){
 function renderTrain(){
   const {lab} = state, M = Object.fromEntries(lab.models.map(m => [m.key, m]));
   const tr = lab.training, last = tr[tr.length - 1], c = last.config;
-  const colors = ["var(--s1)", "var(--s2)", "var(--s3)"];
+  const colors = ["var(--r1)", "var(--r2)", "var(--r3)"];
   const lastEpoch = last.loss[last.loss.length - 1].epoch;
   $("cfg").innerHTML = [
     ["Model awal", `<code>openai/${c.BASE_MODEL.split("/")[1]}</code> (244 jt parameter)`],
@@ -740,7 +763,8 @@ function renderArch(){
 async function refreshStatus(){
   try {
     const s = await (await fetch("/api/status")).json();
-    $("status").textContent = `server ${s.threads} thread · ${s.loaded.length} model dimuat${s.busy ? " · sibuk" : ""}`;
+    $("status").textContent = `server siap · ${s.threads} thread · ${s.loaded.length} model dimuat${s.busy ? " · sibuk" : ""}`;
+    $("status").classList.add("ok");
     document.querySelectorAll("#checks input").forEach(i => {
       const ok = s.available.includes(i.value), lab = i.closest("label");
       i.disabled = !ok; if (!ok) i.checked = false;
@@ -748,7 +772,7 @@ async function refreshStatus(){
       if (!ok && !n) lab.insertAdjacentHTML("beforeend", `<span class="muted na">· hanya hasil tersimpan</span>`);
       if (ok && n) n.remove();
     });
-  } catch (_) { $("status").textContent = "server tidak terjangkau"; }
+  } catch (_) { $("status").textContent = "server tidak terjangkau"; $("status").classList.remove("ok"); }
 }
 
 async function init(){
@@ -756,7 +780,7 @@ async function init(){
     state.lab = await (await fetch("/api/lab")).json();
   } catch (e) { showErr("Tidak bisa memuat data: " + e.message); return; }
   const {lab} = state;
-  $("picks").innerHTML = lab.picks.map(p => `<button data-id="${p.id}"><b>${esc(p.judul)}</b><span>${p.id} · ${esc(p.aturan)}</span></button>`).join("");
+  $("picks").innerHTML = lab.picks.map((p, i) => `<button data-id="${p.id}"><em>${i + 1}</em><b>${esc(p.judul)}</b><span>${p.id} · ${esc(p.aturan)}</span></button>`).join("");
   document.querySelectorAll(".picks button").forEach(b => b.addEventListener("click", () => selectSample(b.dataset.id)));
   const groups = {};
   lab.samples.forEach(s => (groups[s.blok + " · pembicara " + s.kode] ??= []).push(s));
