@@ -63,6 +63,12 @@ _uploads: "OrderedDict[str, dict]" = OrderedDict()
 _fe = FeatureExtractor(feature_size=80)
 
 
+def available(key: str) -> bool:
+    """Fine-tuned folders must be copied to the server by hand; Whisper sizes download themselves."""
+    path = MODELS[key]["path"]
+    return "/" not in path or (ROOT / path / "model.bin").exists()
+
+
 def engine(key: str) -> WhisperEngine:
     if key not in _engines:
         path = MODELS[key]["path"]
@@ -113,7 +119,8 @@ def lab():
 
 @app.get("/api/status")
 def status():
-    return {"threads": THREADS, "loaded": sorted(_engines), "load_seconds": _load_seconds, "busy": _lock.locked()}
+    return {"threads": THREADS, "loaded": sorted(_engines), "load_seconds": _load_seconds, "busy": _lock.locked(),
+            "available": [k for k in MODELS if available(k)]}
 
 
 @app.get("/api/audio/{sample_id}")
@@ -161,6 +168,8 @@ class RunRequest(BaseModel):
 def run(req: RunRequest):
     if req.model not in MODELS:
         raise HTTPException(404, "model tidak dikenal")
+    if not available(req.model):
+        raise HTTPException(409, "model ini tidak dipasang di server; yang tampil hasil eval tersimpan")
     if req.source not in ("sample", "upload"):
         raise HTTPException(400, "source harus sample atau upload")
     audio = get_audio(req.source, req.id)

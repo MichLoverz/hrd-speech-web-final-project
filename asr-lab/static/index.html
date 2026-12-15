@@ -740,6 +740,13 @@ async function refreshStatus(){
   try {
     const s = await (await fetch("/api/status")).json();
     $("status").textContent = `server ${s.threads} thread · ${s.loaded.length} model dimuat${s.busy ? " · sibuk" : ""}`;
+    document.querySelectorAll("#checks input").forEach(i => {
+      const ok = s.available.includes(i.value), lab = i.closest("label");
+      i.disabled = !ok; if (!ok) i.checked = false;
+      let n = lab.querySelector(".na");
+      if (!ok && !n) lab.insertAdjacentHTML("beforeend", `<span class="muted na">· hanya hasil tersimpan</span>`);
+      if (ok && n) n.remove();
+    });
   } catch (_) { $("status").textContent = "server tidak terjangkau"; }
 }
 
