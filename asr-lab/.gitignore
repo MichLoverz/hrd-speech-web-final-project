@@ -1,0 +1,3 @@
+# Built by build_data.py: copies of the team's test recordings (personal data) and the derived JSON.
+data/
+.venv-w2v/

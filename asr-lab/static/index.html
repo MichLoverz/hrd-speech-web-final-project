@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ASR Lab · Whisper untuk wawancara IT</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f9f9f9; --card:#ffffff; --text:#191919; --muted:#666666; --line:#e7e7e7; --axis:#c2c2c2; --soft:#f2f3f5;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;           /* categorical slots 1-3 (validated) */
+  --pre:var(--s1); --ft:var(--s2);                     /* pretrained vs fine-tune */
+  --sub-bg:#fde2e2; --sub-ink:#9b1c1c; --del-ink:#9b1c1c; --ins-bg:#fff1c2; --ins-ink:#7a4d00;
+  --accent:#1b64be;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#0b0b0b; --card:#191919; --text:#efefef; --muted:#9c9c9c; --line:#303030; --axis:#474747; --soft:#242424;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888;
+    --sub-bg:#4a1d1d; --sub-ink:#ffb4b4; --del-ink:#ff9d9d; --ins-bg:#3f3313; --ins-ink:#ffd98a;
+    --accent:#84b9f3;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+h1{font-size:18px;margin:0}
+h1 small{font-weight:400;color:var(--muted);font-size:14px}
+h2{font-size:15px;margin:0 0 10px}
+h3{font-size:13px;margin:14px 0 6px;color:var(--muted);font-weight:600}
+nav{display:flex;gap:4px;margin-left:auto}
+nav button{border:0;background:none;padding:8px 12px;border-radius:8px;color:var(--muted);font-weight:600}
+nav button.on{background:var(--soft);color:var(--text)}
+.pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--muted)}
+main{max-width:1240px;margin:0 auto;padding:16px 24px 48px}
+.tab{display:none}.tab.on{display:block}
+.grid2{display:grid;grid-template-columns:340px 1fr;gap:16px}
+@media (max-width:920px){.grid2{grid-template-columns:1fr} nav{margin-left:0}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.muted{color:var(--muted);font-size:13px}
+p{margin:6px 0}
+button,select,input[type=file],textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+button{cursor:pointer}
+button:hover:not(:disabled){background:var(--soft)}
+button:disabled{opacity:.55;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover:not(:disabled){filter:brightness(1.08);background:var(--accent)}
+@media (prefers-color-scheme: dark){button.primary{color:#0b0b0b}}
+select,textarea,input[type=file]{width:100%}
+textarea{resize:vertical;min-height:56px}
+.picks{display:grid;gap:8px}
+.picks button{text-align:left;display:flex;flex-direction:column}
+.picks button b{font-size:14px}
+.picks button span{font-size:12px;color:var(--muted)}
+.picks button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.checks{display:grid;grid-template-columns:1fr;gap:4px;margin:6px 0 10px}
+.checks label{display:flex;gap:8px;align-items:center;font-size:14px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.ref{font-size:17px;margin:4px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+audio{width:100%}
+.spec-wrap{position:relative}
+canvas#spec{width:100%;height:190px;display:block;border-radius:6px;image-rendering:auto}
+.spec-pad{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(127,127,127,.16) 6px 8px);border-left:1.5px dashed var(--muted);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;padding:4px}
+.spec-axis{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.m{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.m .top{display:flex;align-items:baseline;gap:8px}
+.m .name{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px}
+.m .wer{margin-left:auto;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.m .sub{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px}
+.m .txt{font-size:14px;line-height:1.7}
+.m.loading{opacity:.6}
+.tag{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--soft);color:var(--muted);font-weight:600}
+.tag.live{background:var(--accent);color:#fff}
+@media (prefers-color-scheme: dark){.tag.live{color:#0b0b0b}}
+.d-sub{background:var(--sub-bg);color:var(--sub-ink);border-radius:3px;padding:0 2px}
+.d-del{color:var(--del-ink);text-decoration:line-through;opacity:.85}
+.d-ins{background:var(--ins-bg);color:var(--ins-ink);border-radius:3px;padding:0 2px;font-style:italic}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);margin-top:8px;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.error{background:#fee2e2;color:#991b1b;border-radius:10px;padding:10px 14px;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.tile .lbl{font-size:13px;color:var(--muted)}
+.tile .val{font-size:32px;font-weight:600;line-height:1.2}
+.tile .dl{font-size:13px;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media (max-width:920px){.row2{grid-template-columns:1fr}}
+.mb{margin-bottom:16px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+tr.hl td{font-weight:600}
+.tablewrap{overflow-x:auto}
+.mult{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 20px}
+svg{display:block;width:100%;height:auto;font-family:inherit;overflow:visible}
+svg text{fill:var(--muted);font-size:11px}
+svg .val{fill:var(--text);font-size:11px;font-variant-numeric:tabular-nums}
+svg .lbl{fill:var(--text);font-size:12px}
+#tip{position:fixed;pointer-events:none;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.15);z-index:20;display:none;max-width:280px}
+#tip b{display:block}
+.note{border-left:3px solid var(--axis);padding:4px 0 4px 12px;margin:8px 0;font-size:14px}
+dl.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:14px}
+dl.kv dt{color:var(--muted)}
+dl.kv dd{margin:0}
+.pipe{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.blk{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);flex:1 1 150px;min-width:150px}
+.blk b{display:block;font-size:14px}
+.blk span{font-size:12px;color:var(--muted)}
+.arrow{align-self:center;color:var(--muted);font-size:18px}
+.encdec{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media (max-width:720px){.encdec{grid-template-columns:1fr}}
+.stack{border:1.5px solid var(--axis);border-radius:12px;padding:12px}
+.stack .layer{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0;background:var(--card);font-size:13px}
+code{font-size:12.5px;background:var(--soft);padding:1px 5px;border-radius:4px}
+ul{margin:6px 0;padding-left:20px}
+li{margin:3px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>ASR Lab <small>· Whisper untuk wawancara IT berbahasa Indonesia</small></h1>
+  <span class="pill" id="status">memuat…</span>
+  <nav>
+    <button data-tab="coba" class="on">Coba Model</button>
+    <button data-tab="eval">Hasil Evaluasi</button>
+    <button data-tab="train">Fine-tune</button>
+    <button data-tab="arch">Arsitektur</button>
+  </nav>
+</header>
+
+<main>
+<div id="err" class="error" hidden></div>
+
+<!-- ======================= COBA MODEL ======================= -->
+<section class="tab on" id="tab-coba">
+ <div class="grid2">
+  <div class="col">
+    <div class="card">
+      <h2>1. Contoh cepat</h2>
+      <div class="picks" id="picks"></div>
+      <p class="muted">Dipilih otomatis dengan aturan yang tertulis di tiap tombol, bukan dipilih manual.</p>
+    </div>
+    <div class="card">
+      <h2>2. Pilih dari set uji</h2>
+      <select id="sampleSel"></select>
+      <p class="muted" id="ujiInfo"></p>
+    </div>
+    <div class="card">
+      <h2>3. Upload audio sendiri</h2>
+      <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac">
+      <p class="muted" style="margin:8px 0 4px">Teks acuan (opsional, untuk menghitung WER):</p>
+      <textarea id="upRef" placeholder="Ketik kalimat yang diucapkan…"></textarea>
+      <p class="muted">Maksimal 30 detik, sama dengan satu jendela input Whisper.</p>
+    </div>
+    <div class="card">
+      <h2>Jalankan live di server</h2>
+      <div class="checks" id="checks"></div>
+      <button class="primary" id="runBtn" style="width:100%">Jalankan model terpilih</button>
+      <p class="muted" id="runNote">Server: CPU 4 vCPU, satu model berjalan bergantian. Model yang pertama kali dipakai perlu dimuat dulu (beberapa detik).</p>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card">
+      <div class="muted" id="srcLabel">Teks acuan</div>
+      <div class="ref" id="refText">—</div>
+      <div class="chips" id="chips"></div>
+      <audio id="player" controls preload="none"></audio>
+    </div>
+    <div class="card">
+      <h2>Yang "dilihat" Whisper: log-Mel spectrogram</h2>
+      <div class="spec-wrap">
+        <canvas id="spec" width="1500" height="80" aria-label="log-Mel spectrogram"></canvas>
+        <div class="spec-pad" id="specPad">padding nol<br>sampai 30 detik</div>
+      </div>
+      <div class="spec-axis"><span>0 s</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>30 s</span></div>
+      <p class="muted" id="specInfo">80 filter Mel × 3000 frame (10 ms per frame). Audio selalu dipotong atau diisi nol sampai 30 detik sebelum masuk encoder.</p>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <h2 style="margin:0">Hasil per model</h2>
+        <span class="tag" id="modeTag">hasil eval tersimpan</span>
+      </div>
+      <div class="models" id="models"></div>
+      <div class="legend">
+        <span><span class="d-sub">kata</span> salah dengar (arahkan kursor: kata acuannya)</span>
+        <span><span class="d-del">kata</span> terlewat</span>
+        <span><span class="d-ins">kata</span> sisipan</span>
+        <span><i class="sw" style="background:var(--pre)"></i>pretrained</span>
+        <span><i class="sw" style="background:var(--ft)"></i>fine-tune</span>
+      </div>
+      <p class="muted" id="resNote" style="margin-top:8px"></p>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- ======================= HASIL EVALUASI ======================= -->
+<section class="tab" id="tab-eval">
+  <div class="tiles" id="tiles"></div>
+  <div class="row2">
+    <div class="card">
+      <h2>WER di set uji (lebih kecil lebih baik)</h2>
+      <div id="werChart"></div>
+      <div class="legend"><span><i class="sw" style="background:var(--pre)"></i>pretrained</span><span><i class="sw" style="background:var(--ft)"></i>fine-tune</span></div>
+    </div>
+    <div class="card">
+      <h2>Akurasi vs kecepatan</h2>
+      <div id="tradeChart"></div>
+      <p class="muted">RTF = waktu proses ÷ durasi audio (median per kalimat, laptop Ryzen 5 6600H, 12 thread, int8). Kiri bawah = cepat dan akurat.</p>
+    </div>
+  </div>
+  <div class="card mb">
+    <h2>Persentase kata acuan yang salah, per jenis kata</h2>
+    <div class="mult" id="classCharts"></div>
+    <p class="muted">Jenis kata ditandai manual dari kosakata set uji (<code>tools/rekaman_errors.py</code>). Filler = "eee", "eh", "hmm" yang ikut ditulis di kalimat acuan.</p>
+  </div>
+  <div class="card mb">
+    <h2>Tabel lengkap: set uji U1–U2</h2>
+    <div class="tablewrap"><table id="metricTable"></table></div>
+    <p class="muted" id="ujiNote"></p>
+  </div>
+  <div class="row2">
+    <div class="card">
+      <h2>WER per kelompok kalimat</h2>
+      <div class="tablewrap"><table id="groupTable"></table></div>
+      <p class="muted">U1 dan U2 = dua pembicara uji. Lisan = kalimat bergaya percakapan, rapi = kalimat baku.</p>
+    </div>
+    <div class="card">
+      <h2>Pembanding publik: FLEURS id (200 kalimat uji)</h2>
+      <div class="tablewrap"><table id="fleursTable"></table></div>
+      <p class="muted">Korpus bacaan Wikipedia (Google, CC-BY-4.0). Mesin dan normalisasi sama dengan set uji kita.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Batasan yang perlu diingat</h2>
+    <ul>
+      <li>Set uji kecil: 100 kalimat dari 2 pembicara (11,8 menit). Selisih kecil antar model belum tentu bermakna.</li>
+      <li>Kalimat dibacakan, bukan wawancara spontan.</li>
+      <li>Checkpoint yang dipakai adalah step terakhir (2000), tidak dipilih yang terbaik di dev, supaya set uji tidak ikut "memilih" model.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================= FINE-TUNE ======================= -->
+<section class="tab" id="tab-train">
+  <div class="row2">
+    <div class="card">
+      <h2>Kenapa fine-tune?</h2>
+      <ul>
+        <li><b>Domain:</b> wawancara IT, campur istilah Inggris (<i>deploy</i>, <i>query</i>, <i>PostgreSQL</i>) dalam kalimat Indonesia.</li>
+        <li><b>Gaya bicara:</b> filler "eee" ditulis di transkrip kita, sedangkan Whisper asli cenderung membuangnya.</li>
+        <li><b>Biaya:</b> <code>medium</code> paling akurat tapi jauh lebih lambat dan butuh memori 2,5× lebih besar. Targetnya: akurasi mendekati <code>medium</code> dengan kecepatan <code>small</code>.</li>
+        <li><b>Transfer learning:</b> tidak melatih dari nol. Bobot hasil pre-training 680.000 jam audio dipakai sebagai titik awal, lalu disesuaikan dengan data yang jauh lebih kecil (FLEURS id ±9 jam + 1.000 kalimat Inggris + 47 menit rekaman tim).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Konfigurasi training (sama untuk ketiga model)</h2>
+      <dl class="kv" id="cfg"></dl>
+    </div>
+  </div>
+  <div class="card mb">
+    <h2>Data latih</h2>
+    <div class="tablewrap"><table id="dataTable"></table></div>
+    <p class="muted">Rekaman tim: kalimat wawancara IT yang dibacakan lewat situs perekam, di ruangan dan mic masing-masing. Pembicara set uji (U1, U2) tidak pernah masuk data latih.</p>
+  </div>
+  <div class="row2">
+    <div class="card">
+      <h2>WER di FLEURS id dev selama training</h2>
+      <div id="devChart"></div>
+      <div class="legend" id="trainLegend1"></div>
+      <p class="muted">Dicatat tiap 250 step, hanya untuk dipantau, tidak dipakai memilih checkpoint.</p>
+    </div>
+    <div class="card">
+      <h2>Training loss (skala log)</h2>
+      <div id="lossChart"></div>
+      <div class="legend" id="trainLegend2"></div>
+      <p class="muted">Cross-entropy token berikutnya, dicatat tiap 25 step.</p>
+    </div>
+  </div>
+  <div class="card mb">
+    <h2>Yang terbaca dari kurva</h2>
+    <div class="note" id="curveNote"></div>
+  </div>
+  <div class="card">
+    <h2>Sebelum vs sesudah fine-tune (dievaluasi di Kaggle)</h2>
+    <div class="tablewrap"><table id="kaggleTable"></table></div>
+    <p class="muted">Dihitung di Kaggle dengan PyTorch fp16 di GPU, jadi angkanya sedikit berbeda dari tab Hasil Evaluasi (CTranslate2 int8 di CPU). Baris FLEURS en dev untuk mengecek apakah bahasa Inggris "terlupakan".</p>
+  </div>
+</section>
+
+<!-- ======================= ARSITEKTUR ======================= -->
+<section class="tab" id="tab-arch">
+  <div class="card mb">
+    <h2>Whisper: Transformer encoder–decoder (sequence-to-sequence)</h2>
+    <div class="pipe">
+      <div class="blk"><b>Audio</b><span>16 kHz mono, dipotong/diisi nol sampai 30 s (480.000 sampel)</span></div>
+      <div class="arrow">→</div>
+      <div class="blk"><b>log-Mel spectrogram</b><span>STFT jendela 25 ms, geser 10 ms → 80 filter Mel → log → matriks 80 × 3000</span></div>
+      <div class="arrow">→</div>
+      <div class="blk"><b>2 × Conv1D + GELU</b><span>kernel 3; konvolusi kedua stride 2 → 1500 posisi waktu</span></div>
+      <div class="arrow">→</div>
+      <div class="blk"><b>+ posisi sinusoidal</b><span>supaya urutan waktu diketahui attention</span></div>
+    </div>
+    <div class="encdec">
+      <div class="stack">
+        <b>Encoder</b> <span class="muted">× N blok (small: 12)</span>
+        <div class="layer">LayerNorm → Multi-head <b>self-attention</b> (tiap frame melihat semua frame) + residual</div>
+        <div class="layer">LayerNorm → MLP (GELU, lebar 4×) + residual</div>
+        <p class="muted">Keluaran: 1500 vektor (small: 768 dimensi) yang mewakili isi audio.</p>
+      </div>
+      <div class="stack">
+        <b>Decoder</b> <span class="muted">× N blok (small: 12)</span>
+        <div class="layer"><b>Masked</b> self-attention: hanya melihat token sebelumnya</div>
+        <div class="layer"><b>Cross-attention</b> ke keluaran encoder: "bagian audio mana yang sedang ditulis?"</div>
+        <div class="layer">MLP + residual → softmax atas ±51.865 token</div>
+        <p class="muted">Diberi awalan <code>&lt;|startoftranscript|&gt;&lt;|id|&gt;&lt;|transcribe|&gt;&lt;|notimestamps|&gt;</code>, lalu menulis teks token demi token (autoregresif). Kami memakai beam search lebar 2.</p>
+      </div>
+    </div>
+  </div>
+  <div class="row2">
+    <div class="card">
+      <h2>Ukuran model yang dibandingkan</h2>
+      <div class="tablewrap"><table id="sizeTable"></table></div>
+      <p class="muted">Jumlah blok berlaku untuk encoder dan decoder masing-masing. Ukuran dari paper Whisper (Radford dkk., 2022).</p>
+    </div>
+    <div class="card">
+      <h2>Apa yang terjadi saat fine-tune</h2>
+      <ul>
+        <li><b>Full fine-tune:</b> semua ±244 juta bobot <code>small</code> ikut diperbarui, tidak ada layer yang dibekukan.</li>
+        <li><b>Objektif:</b> cross-entropy token berikutnya dengan <i>teacher forcing</i>. Decoder diberi token transkrip yang benar, lalu dihukum kalau salah menebak token berikutnya. Token padding diabaikan (label −100).</li>
+        <li><b>Awalan bahasa per contoh:</b> <code>&lt;|id|&gt;</code> untuk data Indonesia, <code>&lt;|en|&gt;</code> untuk data Inggris.</li>
+        <li><b>Optimizer:</b> AdamW (bawaan Seq2SeqTrainer), lr 1e-5 dengan warmup 200 step lalu turun linear. Learning rate kecil supaya pengetahuan pre-training tidak rusak.</li>
+        <li><b>Hemat memori GPU:</b> fp16 + gradient checkpointing.</li>
+        <li><b>Untuk dipakai di CPU:</b> bobot dikonversi ke CTranslate2 (float16), lalu dimuat sebagai <b>int8</b> (1 byte per bobot, ±4× lebih kecil dari float32) supaya inferensi cepat tanpa GPU.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+<div id="tip"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const f3 = v => v == null ? "—" : v.toFixed(3).replace(".", ",");
+const pct = v => v == null ? "—" : (v*100).toFixed(1).replace(".", ",") + "%";
+const dec = (v, d=3) => v == null ? "—" : v.toFixed(d).replace(".", ",");
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const state = {lab:null, cur:null, live:{}, busy:false};
+const SHORT = {base:"base", small:"small", ft4:"ft 4 blok", ft7:"ft 7 blok", ft8:"ft 8 blok", medium:"medium"};
+const kindColor = m => m.kind === "fine-tune" ? "var(--ft)" : "var(--pre)";
+
+/* ---------------- tooltip ---------------- */
+const tip = $("tip");
+function showTip(e, html){ tip.innerHTML = html; tip.style.display = "block"; moveTip(e); }
+function moveTip(e){
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip(){ tip.style.display = "none"; }
+document.addEventListener("mouseover", e => { const t = e.target.closest("[data-tip]"); if (t) showTip(e, t.dataset.tip); });
+document.addEventListener("mousemove", e => { if (tip.style.display === "block") moveTip(e); });
+document.addEventListener("mouseout", e => { if (e.target.closest("[data-tip]")) hideTip(); });
+
+/* ---------------- tabs ---------------- */
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === "tab-" + b.dataset.tab));
+  location.hash = b.dataset.tab;
+}));
+
+/* ---------------- charts (plain SVG) ---------------- */
+function hbar(rows, {max, fmt = f3, labelW = 96, w = 520}){
+  const bh = 20, gap = 10, top = 4, h = top + rows.length * (bh + gap);
+  const x = v => labelW + (w - labelW - 56) * v / max;
+  let s = `<svg viewBox="0 0 ${w} ${h}" role="img">`;
+  s += `<line x1="${labelW}" x2="${labelW}" y1="0" y2="${h - gap + 2}" stroke="${css('--axis')}"/>`;
+  rows.forEach((r, i) => {
+    const y = top + i * (bh + gap), x1 = x(r.value), len = Math.max(x1 - labelW, 1), rr = Math.min(4, len);
+    s += `<text class="lbl" x="${labelW - 8}" y="${y + bh/2 + 4}" text-anchor="end">${esc(r.label)}</text>`;
+    s += `<path d="M${labelW},${y} h${len - rr} a${rr},${rr} 0 0 1 ${rr},${rr} v${bh - 2*rr} a${rr},${rr} 0 0 1 -${rr},${rr} h-${len - rr} z" fill="${r.color}"/>`;
+    s += `<rect x="${labelW}" y="${y - 4}" width="${w - labelW}" height="${bh + 8}" fill="transparent" data-tip="${esc(r.tip)}"/>`;
+    s += `<text class="val" x="${x1 + 6}" y="${y + bh/2 + 4}">${fmt(r.value)}</text>`;
+  });
+  return s + "</svg>";
+}
+
+function niceTicks(lo, hi, n = 4){
+  const step0 = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => k >= step0);
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+
+function lineChart(series, {w = 560, h = 260, xMax, yLog = false, yMin, yMax, yFmt = f3, xLabel = "step"}){
+  const L = 48, R = 70, T = 12, B = 34;
+  const tf = v => yLog ? Math.log10(v) : v;
+  const lo = tf(yMin), hi = tf(yMax);
+  const X = v => L + (w - L - R) * v / xMax, Y = v => T + (h - T - B) * (1 - (tf(v) - lo) / (hi - lo));
+  let s = `<svg viewBox="0 0 ${w} ${h}" role="img">`;
+  const yt = yLog ? [1, 0.1, 0.01, 0.001].filter(v => v >= yMin && v <= yMax) : niceTicks(yMin, yMax);
+  yt.forEach(v => {
+    s += `<line x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('--line')}"/>`;
+    s += `<text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${yLog ? String(v).replace(".", ",") : yFmt(v)}</text>`;
+  });
+  niceTicks(0, xMax, 4).forEach(v => s += `<text x="${X(v)}" y="${h - B + 16}" text-anchor="middle">${v}</text>`);
+  s += `<text x="${w - R}" y="${h - 4}" text-anchor="end">${xLabel}</text>`;
+  s += `<line x1="${L}" x2="${w - R}" y1="${h - B}" y2="${h - B}" stroke="${css('--axis')}"/>`;
+  series.forEach(se => {
+    s += `<polyline fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${se.points.map(p => X(p.x) + "," + Y(p.y)).join(" ")}"/>`;
+    if (se.dots) se.points.forEach(p => s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4" fill="${se.color}" stroke="${css('--card')}" stroke-width="2"/>`);
+  });
+  // end labels only when the ends are well apart; the legend always carries identity
+  const ends = series.map(se => ({se, y: Y(se.points[se.points.length - 1].y)})).sort((a, b) => a.y - b.y);
+  const apart = ends.every((e, i) => i === 0 || e.y - ends[i - 1].y >= 14);
+  if (apart) ends.forEach(e => {
+    const p = e.se.points[e.se.points.length - 1];
+    s += `<text class="lbl" x="${X(p.x) + 8}" y="${e.y + 4}">${esc(e.se.name)} ${yFmt(p.y)}</text>`;
+  });
+  s += `<line class="xh" x1="0" x2="0" y1="${T}" y2="${h - B}" stroke="${css('--muted')}" stroke-width="1" visibility="hidden"/>`;
+  s += `<rect class="hit" x="${L}" y="${T}" width="${w - L - R}" height="${h - T - B}" fill="transparent"/>`;
+  s += "</svg>";
+  const box = document.createElement("div"); box.innerHTML = s;
+  const svg = box.firstChild, xh = svg.querySelector(".xh"), hit = svg.querySelector(".hit");
+  hit.addEventListener("mousemove", e => {
+    const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) * w / r.width;
+    const step = (vx - L) / (w - L - R) * xMax;
+    let html = "", xs = null;
+    series.forEach(se => {
+      const p = se.points.reduce((a, b) => Math.abs(b.x - step) < Math.abs(a.x - step) ? b : a);
+      xs = xs ?? p.x;
+      html += `<div><i class="sw" style="background:${se.color};margin-right:6px"></i>${esc(se.name)}: <b style="display:inline">${yFmt(p.y)}</b></div>`;
+    });
+    xh.setAttribute("x1", X(xs)); xh.setAttribute("x2", X(xs)); xh.setAttribute("visibility", "visible");
+    showTip(e, `<b>${xLabel} ${xs}</b>${html}`);
+  });
+  hit.addEventListener("mouseleave", () => { xh.setAttribute("visibility", "hidden"); hideTip(); });
+  return svg;
+}
+
+function scatter(points, {w = 520, h = 300}){
+  const L = 48, R = 20, T = 14, B = 38;
+  const xMax = Math.max(...points.map(p => p.x)) * 1.12, yMax = Math.max(...points.map(p => p.y)) * 1.12;
+  const X = v => L + (w - L - R) * v / xMax, Y = v => T + (h - T - B) * (1 - v / yMax);
+  let s = `<svg viewBox="0 0 ${w} ${h}" role="img">`;
+  niceTicks(0, yMax).forEach(v => {
+    s += `<line x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('--line')}"/>`;
+    s += `<text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${dec(v, 2)}</text>`;
+  });
+  niceTicks(0, xMax).forEach(v => s += `<text x="${X(v)}" y="${h - B + 16}" text-anchor="middle">${dec(v, 2)}</text>`);
+  s += `<line x1="${L}" x2="${w - R}" y1="${h - B}" y2="${h - B}" stroke="${css('--axis')}"/>`;
+  s += `<text x="${w - R}" y="${h - 4}" text-anchor="end">RTF (makin kiri makin cepat)</text>`;
+  s += `<text x="${L}" y="${T - 2}">WER</text>`;
+  const placed = [], marks = [], labels = [];
+  [...points].sort((a, b) => Y(a.y) - Y(b.y)).forEach(p => {
+    const cx = X(p.x), cy = Y(p.y);
+    let lx = cx + 10, anchor = "start", ly = cy + 4;
+    if (lx + 80 > w - R) { lx = cx - 10; anchor = "end"; }
+    while (placed.some(q => Math.abs(q.y - ly) < 15 && Math.abs(q.x - lx) < 85)) ly += 15;
+    const moved = Math.abs(ly - (cy + 4)) > 1;
+    if (moved && anchor === "start") lx = cx + 40;
+    placed.push({x: lx, y: ly});
+    marks.push(`<circle cx="${cx}" cy="${cy}" r="6" fill="${p.color}" stroke="${css('--card')}" stroke-width="2"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="12" fill="transparent" data-tip="${esc(p.tip)}"/>`);
+    if (moved) labels.push(`<line x1="${cx + 5}" y1="${cy}" x2="${lx - 3}" y2="${ly - 4}" stroke="${css('--axis')}"/>`);
+    labels.push(`<text class="lbl" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(p.label)}</text>`);
+  });
+  s += labels.join("") + marks.join("");
+  return s + "</svg>";
+}
+
+/* ---------------- spectrogram ---------------- */
+function rampStops(){
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const light = ["#ffffff", "#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"];
+  const darkR = ["#191919", "#0e3d7e", "#1b64be", "#338ced", "#84b9f3", "#cce3fd"];
+  return (dark ? darkR : light).map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+}
+function drawSpec(spec){
+  const cv = $("spec"), ctx = cv.getContext("2d");
+  cv.width = spec.frames; cv.height = spec.mels;
+  const bytes = Uint8Array.from(atob(spec.data), c => c.charCodeAt(0));
+  const stops = rampStops(), img = ctx.createImageData(spec.frames, spec.mels);
+  const lut = [];
+  for (let v = 0; v < 256; v++) {
+    const t = v / 255 * (stops.length - 1), i = Math.min(Math.floor(t), stops.length - 2), f = t - i;
+    lut.push(stops[i].map((c, k) => Math.round(c + (stops[i + 1][k] - c) * f)));
+  }
+  for (let i = 0; i < bytes.length; i++) { const c = lut[bytes[i]]; img.data.set([c[0], c[1], c[2], 255], i * 4); }
+  ctx.putImageData(img, 0, 0);
+  const padFrac = 1 - spec.audio_seconds / spec.seconds;
+  const pad = $("specPad"); pad.style.width = (padFrac * 100) + "%"; pad.hidden = padFrac < 0.04;
+  $("specInfo").textContent = `Audio ${dec(spec.audio_seconds, 1)} detik, sisanya ${dec(spec.seconds - spec.audio_seconds, 1)} detik diisi nol. Input encoder selalu 80 filter Mel × 3000 frame (10 ms per frame), berapa pun panjang ucapannya. Warna makin gelap = energi makin besar; atas = frekuensi tinggi.`;
+}
+$("spec").addEventListener("mousemove", e => {
+  const r = e.target.getBoundingClientRect();
+  const t = (e.clientX - r.left) / r.width * 30, mel = Math.round((1 - (e.clientY - r.top) / r.height) * 79);
+  showTip(e, `<b>${dec(t, 2)} s</b>filter Mel ke-${mel} dari 80`);
+});
+$("spec").addEventListener("mouseleave", hideTip);
+
+/* ---------------- results ---------------- */
+function diffHTML(al){
+  return al.map(([op, r, h]) => {
+    if (op === "eq") return esc(r);
+    if (op === "sub") return `<span class="d-sub" data-tip="acuan: <b style='display:inline'>${esc(esc(r))}</b>">${esc(h)}</span>`;
+    if (op === "del") return `<span class="d-del" data-tip="terlewat (tidak ditulis model)">${esc(r)}</span>`;
+    return `<span class="d-ins" data-tip="sisipan (tidak ada di acuan)">${esc(h)}</span>`;
+  }).join(" ");
+}
+
+function renderModels(){
+  const {lab, cur} = state;
+  $("models").innerHTML = lab.models.map(m => {
+    const live = state.live[m.key], stored = cur.stored ? cur.stored[m.key] : null;
+    const r = live && !live.loading ? live : stored;
+    let body = "", wer = "—", sub = "";
+    if (live && live.loading) body = `<span class="muted">menjalankan…</span>`;
+    else if (live && live.error) body = `<span class="d-sub">${esc(live.error)}</span>`;
+    else if (r) {
+      body = r.align ? diffHTML(r.align) : esc(r.hyp) || `<span class="muted">(kosong)</span>`;
+      wer = r.wer != null ? f3(r.wer) : "—";
+      sub = `<span>${(r.inference_ms / 1000).toFixed(2).replace(".", ",")} s</span><span>RTF ${dec(r.rtf, 2)}</span>`;
+      if (live) {
+        sub += `<span class="tag live">live · ${live.threads} thread</span>`;
+        if (live.load_s) sub += `<span>+ muat model ${dec(live.load_s, 1)} s</span>`;
+        if (stored) sub += `<span>tersimpan: WER ${f3(stored.wer)}</span>`;
+      }
+    } else body = `<span class="muted">belum dijalankan</span>`;
+    return `<div class="m${live && live.loading ? " loading" : ""}">
+      <div class="top"><span class="name"><i class="sw" style="background:${kindColor(m)}"></i>${esc(m.label)}</span>
+        <span class="wer" data-tip="WER kalimat ini = (salah dengar + terlewat + sisipan) ÷ jumlah kata acuan">${wer}</span></div>
+      <div class="sub"><span>${m.params_m} jt parameter</span>${sub}</div>
+      <div class="txt">${body}</div></div>`;
+  }).join("");
+  const anyLive = Object.values(state.live).some(x => x && !x.loading && !x.error);
+  $("modeTag").textContent = anyLive ? "live di server" : (cur.stored ? "hasil eval tersimpan" : "belum dijalankan");
+  $("modeTag").classList.toggle("live", anyLive);
+  $("resNote").textContent = cur.stored
+    ? "Hasil tersimpan berasal dari evaluasi di laptop (Ryzen 5 6600H, 12 thread, int8), sama dengan angka di tab Hasil Evaluasi. Tekan \"Jalankan model terpilih\" untuk mengulang di server. Kata dibandingkan setelah dinormalisasi (huruf kecil, tanpa tanda baca, angka jadi digit), sama seperti saat menghitung WER."
+    : (cur.ref ? "WER dihitung terhadap teks acuan yang kamu ketik." : "Tanpa teks acuan, WER tidak bisa dihitung; yang tampil hanya transkrip.");
+}
+
+async function selectSample(id){
+  const s = state.lab.samples.find(x => x.id === id);
+  state.cur = {source: "sample", id, ref: s.ref, stored: s.hasil};
+  state.live = {};
+  $("sampleSel").value = id;
+  document.querySelectorAll(".picks button").forEach(b => b.classList.toggle("on", b.dataset.id === id));
+  $("srcLabel").textContent = "Teks acuan (label dataset)";
+  $("refText").textContent = s.ref;
+  $("chips").innerHTML = [s.id, `pembicara ${s.kode}`, s.peran, `gaya ${s.gaya}`, `${dec(s.durasi, 1)} s`,
+    s.n_inggris ? `${s.n_inggris} istilah Inggris` : null, s.n_filler ? `${s.n_filler} filler` : null]
+    .filter(Boolean).map(c => `<span class="pill">${esc(c)}</span>`).join("");
+  $("player").src = `/api/audio/${encodeURIComponent(id)}`;
+  renderModels();
+  try { drawSpec(await (await fetch(`/api/spec/${encodeURIComponent(id)}`)).json()); } catch (e) { showErr("Spektrogram gagal dimuat: " + e.message); }
+}
+
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("file", f);
+  showErr("");
+  $("refText").textContent = "mengunggah…";
+  try {
+    const r = await fetch("/api/upload", {method: "POST", body: fd}); const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || r.statusText);
+    state.cur = {source: "upload", id: j.token, ref: $("upRef").value.trim(), stored: null};
+    state.live = {};
+    document.querySelectorAll(".picks button").forEach(b => b.classList.remove("on"));
+    $("srcLabel").textContent = "Audio upload";
+    $("refText").textContent = state.cur.ref || "(tanpa teks acuan)";
+    $("chips").innerHTML = [f.name, `${dec(j.durasi, 1)} s`].map(c => `<span class="pill">${esc(c)}</span>`).join("");
+    $("player").src = URL.createObjectURL(f);
+    drawSpec(j.spec); renderModels();
+    $("runBtn").scrollIntoView({behavior: "smooth", block: "center"});
+  } catch (err) { showErr(err.message); $("refText").textContent = "—"; }
+});
+$("upRef").addEventListener("input", () => { if (state.cur && state.cur.source === "upload") { state.cur.ref = $("upRef").value.trim(); $("refText").textContent = state.cur.ref || "(tanpa teks acuan)"; } });
+
+$("runBtn").addEventListener("click", async () => {
+  if (state.busy || !state.cur) return;
+  const keys = [...document.querySelectorAll("#checks input:checked")].map(i => i.value);
+  if (!keys.length) return showErr("Pilih minimal satu model.");
+  showErr(""); state.busy = true; $("runBtn").disabled = true;
+  keys.forEach(k => state.live[k] = {loading: true}); renderModels();
+  for (const k of keys) {
+    try {
+      const r = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({source: state.cur.source, id: state.cur.id, model: k, ref: state.cur.source === "upload" ? state.cur.ref : null})});
+      const j = await r.json();
+      state.live[k] = r.ok ? j : {error: j.detail || r.statusText};
+    } catch (e) { state.live[k] = {error: e.message}; }
+    renderModels();
+  }
+  state.busy = false; $("runBtn").disabled = false; refreshStatus();
+});
+
+function showErr(m){ $("err").textContent = m || ""; $("err").hidden = !m; }
+
+/* ---------------- tabs: evaluation ---------------- */
+function renderEval(){
+  const {lab} = state, M = Object.fromEntries(lab.models.map(m => [m.key, m]));
+  const met = Object.fromEntries(lab.metrics.map(x => [x.key, x]));
+  const rel = (a, b) => Math.round((a - b) / a * 100);
+  $("tiles").innerHTML = [
+    ["WER Whisper small (pretrained)", f3(met.small.wer), `${lab.uji.rekaman} kalimat uji, ${lab.uji.kata} kata`],
+    ["WER small + fine-tune 8 blok", f3(met.ft8.wer), `turun ${rel(met.small.wer, met.ft8.wer)}% relatif dari small`],
+    ["WER Whisper medium", f3(met.medium.wer), `tapi ${dec(met.medium.rtf_median / met.ft8.rtf_median, 1)}× lebih lambat dari ft 8 blok`],
+    ["Filler yang tidak tertulis", `${Math.round(met.small.per_kelas.filler.persen * 100)}% → ${Math.round(met.ft8.per_kelas.filler.persen * 100)}%`, "small → ft 8 blok"],
+  ].map(([l, v, d]) => `<div class="card tile"><div class="lbl">${l}</div><div class="val">${v}</div><div class="dl">${d}</div></div>`).join("");
+
+  const maxW = Math.max(...lab.metrics.map(x => x.wer));
+  $("werChart").innerHTML = hbar(lab.metrics.map(x => ({label: SHORT[x.key], value: x.wer, color: kindColor(M[x.key]),
+    tip: `<b>${M[x.key].label}</b>WER ${f3(x.wer)} · CER ${f3(x.cer)}<br>S/D/I ${x.S}/${x.D}/${x.I}`})), {max: maxW * 1.05});
+
+  $("tradeChart").innerHTML = scatter(lab.metrics.map(x => ({x: x.rtf_median, y: x.wer, color: kindColor(M[x.key]), label: SHORT[x.key],
+    tip: `<b>${M[x.key].label}</b>WER ${f3(x.wer)}<br>RTF median ${dec(x.rtf_median, 3)}<br>${M[x.key].params_m} juta parameter`})), {});
+
+  const classes = [["inggris", "Istilah Inggris/teknis"], ["indonesia", "Kata Indonesia"], ["angka", "Angka"], ["filler", "Filler (eee, eh, hmm)"]];
+  $("classCharts").innerHTML = classes.map(([c, title]) => {
+    const n = met.small.per_kelas[c]?.kata;
+    return `<div><h3>${title} <span style="font-weight:400">(${n} kata acuan)</span></h3>` +
+      hbar(lab.metrics.map(x => ({label: SHORT[x.key], value: x.per_kelas[c]?.persen ?? 0, color: kindColor(M[x.key]),
+        tip: `<b>${M[x.key].label}</b>${x.per_kelas[c]?.salah} dari ${x.per_kelas[c]?.kata} kata salah`})),
+        {max: 1, fmt: v => Math.round(v * 100) + "%", w: 290, labelW: 70}) + "</div>";
+  }).join("");
+
+  $("metricTable").innerHTML = `<thead><tr><th>Model</th><th>Parameter</th><th>WER</th><th>WER tanpa filler</th><th>CER</th><th>Salah dengar / terlewat / sisipan</th><th>RTF median</th><th>Memori puncak</th></tr></thead><tbody>` +
+    lab.metrics.map(x => `<tr class="${x.key === "ft8" ? "hl" : ""}"><td><i class="sw" style="background:${kindColor(M[x.key])};margin-right:6px"></i>${esc(M[x.key].label)}</td><td>${M[x.key].params_m} jt</td><td>${f3(x.wer)}</td><td>${f3(x.wer_tanpa_filler)}</td><td>${f3(x.cer)}</td><td>${x.S} / ${x.D} / ${x.I}</td><td>${dec(x.rtf_median, 3)}</td><td>${x.memori_mb ? Math.round(x.memori_mb) + " MB" : "—"}</td></tr>`).join("") + "</tbody>";
+  $("ujiNote").textContent = `Set uji: ${lab.uji.rekaman} rekaman (${lab.uji.menit.toString().replace(".", ",")} menit, ${lab.uji.kata} kata acuan) dari pembicara ${lab.uji.pembicara.join(" dan ")}, yang tidak pernah ada di data latih. WER dihitung untuk seluruh korpus: total kesalahan ÷ total kata, bukan rata-rata per kalimat. Mesin: faster-whisper (CTranslate2) int8, beam 2, tanpa prompt.`;
+
+  const gk = ["blok=U1", "blok=U2", "peran=kandidat", "peran=pewawancara", "gaya=lisan", "gaya=rapi"];
+  $("groupTable").innerHTML = `<thead><tr><th>Kelompok</th>${lab.metrics.map(x => `<th>${SHORT[x.key]}</th>`).join("")}</tr></thead><tbody>` +
+    gk.map(g => `<tr><td>${g.split("=")[1]} <span class="muted">(n=${lab.metrics[0].kelompok[g].n})</span></td>${lab.metrics.map(x => `<td>${f3(x.kelompok[g].wer_num)}</td>`).join("")}</tr>`).join("") + "</tbody>";
+
+  $("fleursTable").innerHTML = `<thead><tr><th>Model</th><th>WER</th><th>RTF median</th></tr></thead><tbody>` +
+    lab.fleurs.map(x => `<tr><td>${esc(M[x.key].label)}</td><td>${f3(x.wer)}</td><td>${dec(x.rtf_median, 3)}</td></tr>`).join("") + "</tbody>";
+}
+
+/* ---------------- tabs: training ---------------- */
+function renderTrain(){
+  const {lab} = state, M = Object.fromEntries(lab.models.map(m => [m.key, m]));
+  const tr = lab.training, last = tr[tr.length - 1], c = last.config;
+  const colors = ["var(--s1)", "var(--s2)", "var(--s3)"];
+  const lastEpoch = last.loss[last.loss.length - 1].epoch;
+  $("cfg").innerHTML = [
+    ["Model awal", `<code>openai/${c.BASE_MODEL.split("/")[1]}</code> (244 jt parameter)`],
+    ["Langkah", `${c.MAX_STEPS} step (±${dec(lastEpoch, 1)} epoch pada model 8 blok)`],
+    ["Batch", `${c.BATCH} contoh per step`],
+    ["Learning rate", `1e-5 (warmup ${c.WARMUP} step, lalu turun linear)`],
+    ["Presisi", "fp16 + gradient checkpointing"],
+    ["Hardware", `1 GPU T4 di Kaggle; ${tr.map(t => `${SHORT[t.key]} ${dec(t.menit, 0)} mnt`).join(", ")}`],
+    ["Decoding saat evaluasi", `beam ${c.NUM_BEAMS}`],
+    ["Seed", c.SEED],
+    ["Library", `PyTorch ${last.versi.torch}, Transformers ${last.versi.transformers}`],
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+
+  $("dataTable").innerHTML = `<thead><tr><th>Sumber</th><th>Isi</th>${tr.map(t => `<th>${SHORT[t.key]}</th>`).join("")}</tr></thead><tbody>
+    <tr><td>FLEURS id_id train</td><td>bacaan Wikipedia, ±9,1 jam (2.579 ujaran)</td>${tr.map(() => "<td>✓</td>").join("")}</tr>
+    <tr><td>FLEURS en_us train</td><td>${c.EN_TRAIN_LIMIT} kalimat, supaya bahasa Inggris tidak terlupa</td>${tr.map(() => "<td>✓</td>").join("")}</tr>
+    <tr><td>Rekaman tim (blok)</td><td>kalimat wawancara IT, diulang ${c.OWN_UPSAMPLE}× supaya tidak tenggelam di FLEURS</td>${tr.map(t => `<td>${t.own.blok} blok</td>`).join("")}</tr>
+    <tr><td style="padding-left:20px">rekaman</td><td></td>${tr.map(t => `<td>${t.own.rekaman}</td>`).join("")}</tr>
+    <tr><td style="padding-left:20px">durasi</td><td></td>${tr.map(t => `<td>${dec(t.own.menit, 1)} mnt</td>`).join("")}</tr>
+    <tr><td style="padding-left:20px">pembicara</td><td></td>${tr.map(t => `<td>${t.own.pembicara}</td>`).join("")}</tr></tbody>`;
+
+  const legend = tr.map((t, i) => `<span><i class="sw" style="background:${colors[i]}"></i>${SHORT[t.key]}</span>`).join("");
+  $("trainLegend1").innerHTML = legend; $("trainLegend2").innerHTML = legend;
+  const devAll = tr.flatMap(t => t.dev_wer.map(d => d.dev_wer));
+  $("devChart").replaceChildren(lineChart(tr.map((t, i) => ({name: SHORT[t.key], color: colors[i], dots: true,
+    points: t.dev_wer.map(d => ({x: d.step, y: d.dev_wer}))})), {xMax: c.MAX_STEPS, yMin: Math.floor(Math.min(...devAll) * 100) / 100 - 0.01, yMax: Math.ceil(Math.max(...devAll) * 100) / 100 + 0.01}));
+  const lossAll = tr.flatMap(t => t.loss.map(d => d.loss));
+  $("lossChart").replaceChildren(lineChart(tr.map((t, i) => ({name: SHORT[t.key], color: colors[i],
+    points: t.loss.map(d => ({x: d.step, y: d.loss}))})), {xMax: c.MAX_STEPS, yLog: true, yMin: Math.min(...lossAll) * 0.8, yMax: 1, yFmt: v => (v < 0.01 ? v.toFixed(4) : v.toFixed(3)).replace(".", ",")}));
+
+  const d8 = last.dev_wer, l8 = last.loss;
+  const best = d8.reduce((a, b) => b.dev_wer < a.dev_wer ? b : a);
+  const lossAt = s => l8.reduce((a, b) => Math.abs(b.step - s) < Math.abs(a.step - s) ? b : a).loss;
+  $("curveNote").innerHTML = `Pada model 8 blok, training loss terus turun dari ${dec(l8[0].loss, 2)} (step ${l8[0].step}) ke ${dec(l8[l8.length - 1].loss, 4)} (step ${l8[l8.length - 1].step}). WER dev turun dari ${f3(d8[0].dev_wer)} (step ${d8[0].step}) ke ${f3(d8[1].dev_wer)} (step ${d8[1].step}), lalu bergerak datar di ${f3(Math.min(...d8.slice(1).map(x => x.dev_wer)))}–${f3(Math.max(...d8.slice(1).map(x => x.dev_wer)))} (terendah ${f3(best.dev_wer)} di step ${best.step}; akhir ${f3(d8[d8.length - 1].dev_wer)}).
+    <br><br><b>Artinya:</b> setelah ±500 step model makin hafal data latih (loss ${dec(lossAt(500), 3)} → ${dec(l8[l8.length - 1].loss, 4)}), tetapi kemampuannya di data baru tidak ikut membaik. Ini tanda awal <b>overfitting</b>. Meski begitu, WER di data uji tetap jauh lebih baik daripada sebelum fine-tune (tabel di bawah), jadi overfitting-nya belum merusak. Dugaan kami, penyebabnya learning rate yang kecil dan porsi FLEURS yang besar, tetapi ini belum diuji. Yang patut dicoba berikutnya: <i>early stopping</i> di sekitar step 500–750.`;
+
+  const sets = [["fleurs_id_test200", "FLEURS id test (200)"], ["rekaman_uji", "Rekaman uji U1–U2 (100)"], ["fleurs_en_dev", "FLEURS en dev (100)"]];
+  $("kaggleTable").innerHTML = `<thead><tr><th>Data uji</th><th>small (sebelum)</th>${tr.map(t => `<th>${SHORT[t.key]}</th>`).join("")}</tr></thead><tbody>` +
+    sets.map(([k, l]) => `<tr><td>${l}</td><td>${f3(tr[0].sebelum[k])}</td>${tr.map(t => {
+      const d = t.sesudah[k] - t.sebelum[k];
+      return `<td>${f3(t.sesudah[k])} <span class="muted">(${d > 0 ? "+" : "−"}${f3(Math.abs(d))})</span></td>`;
+    }).join("")}</tr>`).join("") + "</tbody>";
+}
+
+/* ---------------- tabs: architecture ---------------- */
+function renderArch(){
+  const {lab} = state, met = Object.fromEntries(lab.metrics.map(x => [x.key, x]));
+  $("sizeTable").innerHTML = `<thead><tr><th>Model</th><th>Parameter</th><th>Blok</th><th>Lebar</th><th>Head</th><th>WER uji</th></tr></thead><tbody>` +
+    lab.models.filter(m => m.kind === "pretrained").map(m => `<tr><td>${esc(m.label)}</td><td>${m.params_m} jt</td><td>${m.layers}</td><td>${m.width}</td><td>${m.heads}</td><td>${f3(met[m.key].wer)}</td></tr>`).join("") +
+    `<tr class="hl"><td>small + fine-tune 8 blok</td><td>244 jt</td><td>12</td><td>768</td><td>12</td><td>${f3(met.ft8.wer)}</td></tr></tbody>`;
+}
+
+/* ---------------- init ---------------- */
+async function refreshStatus(){
+  try {
+    const s = await (await fetch("/api/status")).json();
+    $("status").textContent = `server ${s.threads} thread · ${s.loaded.length} model dimuat${s.busy ? " · sibuk" : ""}`;
+  } catch (_) { $("status").textContent = "server tidak terjangkau"; }
+}
+
+async function init(){
+  try {
+    state.lab = await (await fetch("/api/lab")).json();
+  } catch (e) { showErr("Tidak bisa memuat data: " + e.message); return; }
+  const {lab} = state;
+  $("picks").innerHTML = lab.picks.map(p => `<button data-id="${p.id}"><b>${esc(p.judul)}</b><span>${p.id} · ${esc(p.aturan)}</span></button>`).join("");
+  document.querySelectorAll(".picks button").forEach(b => b.addEventListener("click", () => selectSample(b.dataset.id)));
+  const groups = {};
+  lab.samples.forEach(s => (groups[s.blok + " · pembicara " + s.kode] ??= []).push(s));
+  $("sampleSel").innerHTML = Object.entries(groups).map(([g, ss]) => `<optgroup label="${esc(g)}">` +
+    ss.map(s => `<option value="${s.id}">${s.id} · ${s.peran} · ${s.gaya} · ${dec(s.durasi, 1)} s</option>`).join("") + "</optgroup>").join("");
+  $("sampleSel").addEventListener("change", e => selectSample(e.target.value));
+  $("ujiInfo").textContent = `${lab.uji.rekaman} rekaman, ${lab.uji.menit.toString().replace(".", ",")} menit, pembicara ${lab.uji.pembicara.join(" & ")}: tidak pernah ada di data latih.`;
+  $("checks").innerHTML = lab.models.map(m => `<label><input type="checkbox" value="${m.key}" ${["small", "ft8"].includes(m.key) ? "checked" : ""}><i class="sw" style="background:${kindColor(m)}"></i>${esc(m.label)} <span class="muted">${m.params_m} jt</span></label>`).join("");
+  renderEval(); renderTrain(); renderArch();
+  selectSample(lab.picks[0].id);
+  const h = location.hash.slice(1); const b = document.querySelector(`nav button[data-tab="${h}"]`); if (b) b.click();
+  refreshStatus(); setInterval(refreshStatus, 15000);
+}
+init();
+</script>
+</body>
+</html>

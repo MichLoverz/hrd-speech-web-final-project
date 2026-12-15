@@ -31,3 +31,23 @@ hirenote.my.id {
 		}
 	}
 }
+
+# ASR Lab (Deep Learning presentation page): asr-lab/server.py on 127.0.0.1:8770.
+asr.hirenote.my.id {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8770
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Robots-Tag noindex
+		-Server
+	}
+
+	log {
+		output file /var/log/caddy/asrlab.log {
+			roll_size 10MiB
+			roll_keep 3
+		}
+	}
+}

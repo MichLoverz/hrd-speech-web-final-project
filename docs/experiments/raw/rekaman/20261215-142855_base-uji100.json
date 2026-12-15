@@ -1,0 +1,64 @@
+{
+  "label": "base-uji100",
+  "model": "base",
+  "compute": "int8",
+  "threads": 12,
+  "set": "uji",
+  "utterances": 100,
+  "speakers": [
+    "S02",
+    "S05"
+  ],
+  "ref_words": 1144,
+  "audio_seconds": 709.6,
+  "inference_seconds": 79.6,
+  "rtf_median": 0.105,
+  "rtf_overall": 0.112,
+  "wer_raw": 0.3173,
+  "wer_num": 0.3129,
+  "cer_raw": 0.1162,
+  "cer_num": 0.1139,
+  "S": 273,
+  "D": 55,
+  "I": 30,
+  "groups": {
+    "blok=U1": {
+      "n": 50,
+      "ref_words": 561,
+      "wer_num": 0.2424,
+      "cer_num": 0.0872
+    },
+    "blok=U2": {
+      "n": 50,
+      "ref_words": 583,
+      "wer_num": 0.3808,
+      "cer_num": 0.1395
+    },
+    "peran=kandidat": {
+      "n": 84,
+      "ref_words": 982,
+      "wer_num": 0.333,
+      "cer_num": 0.1235
+    },
+    "peran=pewawancara": {
+      "n": 16,
+      "ref_words": 162,
+      "wer_num": 0.1914,
+      "cer_num": 0.0581
+    },
+    "gaya=lisan": {
+      "n": 30,
+      "ref_words": 345,
+      "wer_num": 0.3188,
+      "cer_num": 0.1416
+    },
+    "gaya=rapi": {
+      "n": 70,
+      "ref_words": 799,
+      "wer_num": 0.3104,
+      "cer_num": 0.1027
+    }
+  },
+  "load_seconds": 2.65,
+  "peak_memory_mb": 387.2
+}

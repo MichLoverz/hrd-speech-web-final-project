@@ -1,0 +1,18 @@
+# /etc/systemd/system/hirenote-asrlab.service — ASR Lab (Deep Learning demo page), asr.hirenote.my.id.
+# Separate from HireNote: reads services/ (same venv, models and Whisper wrapper) but changes nothing there.
+# Data: asr-lab/data/ is built on the laptop (asr-lab/build_data.py) and copied with scp (git-ignored).
+[Unit]
+Description=ASR Lab (Whisper comparison page, uvicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/var/www/hirenote/asr-lab
+ExecStart=/var/www/hirenote/services/.venv/bin/uvicorn server:app --host 127.0.0.1 --port 8770
+Restart=always
+RestartSec=5
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target
