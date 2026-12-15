@@ -202,6 +202,23 @@ def main() -> None:
                    "menit": round(sum(s["durasi"] for s in samples) / 60, 1),
                    "kata": summaries[keys[0]]["ref_words"]}}
 
+    # Different architecture (wav2vec2 CTC), shown in its own section, not in the Whisper grid.
+    w2v = latest_run("w2v-xlsr-id-uji100")
+    if w2v:
+        s = json.loads((REK / f"{w2v}.json").read_text(encoding="utf-8"))
+        rr = {r["id"]: r for r in csv.DictReader((REK / f"{w2v}.csv").open(encoding="utf-8"))}
+        rows = [{"ref": by_id[i]["teks"], "hyp": rr[i]["hyp"]} for i in by_id]
+        lab["pembanding"] = {
+            "model": s["model"], "params_m": s["params_m"], "compute": s["compute"], "decoding": s["decoding"],
+            "wer": s["wer_num"], "cer": s["cer_num"], "wer_tanpa_filler": wer_without_fillers(rows),
+            "S": s["S"], "D": s["D"], "I": s["I"], "rtf_median": s["rtf_median"], "memori_mb": s["peak_memory_mb"],
+            "per_kelas": class_errors(rows), "kelompok": s["groups"], "run": w2v,
+            "contoh": [{"id": p["id"], "ref": by_id[p["id"]]["teks"], "hyp": rr[p["id"]]["hyp"],
+                        "wer": float(rr[p["id"]]["wer_num"]), "align": align(by_id[p["id"]]["teks"], rr[p["id"]]["hyp"])}
+                       for p in picks[:3]],
+        }
+        print(f"  w2v     WER {s['wer_num']:.3f}  CER {s['cer_num']:.3f}")
+
     (OUT / "audio").mkdir(parents=True, exist_ok=True)
     for s in samples:
         src = DATASET / "audio" / s["audio"]

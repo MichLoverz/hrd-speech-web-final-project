@@ -1,0 +1,70 @@
+{
+  "label": "w2v-xlsr-id-uji100",
+  "model": "indonesian-nlp/wav2vec2-large-xlsr-indonesian",
+  "compute": "float32 (PyTorch CPU)",
+  "threads": 12,
+  "set": "uji",
+  "params_m": 315,
+  "decoding": "CTC greedy, no language model",
+  "utterances": 100,
+  "speakers": [
+    "S02",
+    "S05"
+  ],
+  "ref_words": 1144,
+  "audio_seconds": 709.6,
+  "inference_seconds": 107.8,
+  "rtf_median": 0.14,
+  "rtf_overall": 0.152,
+  "wer_raw": 0.4292,
+  "wer_num": 0.4152,
+  "cer_raw": 0.1355,
+  "cer_num": 0.1235,
+  "S": 388,
+  "D": 55,
+  "I": 32,
+  "groups": {
+    "blok=U1": {
+      "n": 50,
+      "ref_words": 561,
+      "wer_num": 0.4046,
+      "cer_num": 0.1251
+    },
+    "blok=U2": {
+      "n": 50,
+      "ref_words": 583,
+      "wer_num": 0.4254,
+      "cer_num": 0.1219
+    },
+    "peran=kandidat": {
+      "n": 84,
+      "ref_words": 982,
+      "wer_num": 0.4389,
+      "cer_num": 0.1318
+    },
+    "peran=pewawancara": {
+      "n": 16,
+      "ref_words": 162,
+      "wer_num": 0.2716,
+      "cer_num": 0.0744
+    },
+    "gaya=lisan": {
+      "n": 30,
+      "ref_words": 345,
+      "wer_num": 0.4493,
+      "cer_num": 0.1379
+    },
+    "gaya=rapi": {
+      "n": 70,
+      "ref_words": 799,
+      "wer_num": 0.4005,
+      "cer_num": 0.1176
+    }
+  },
+  "load_seconds": 59.81,
+  "peak_memory_mb": 1925.3,
+  "versions": {
+    "torch": "2.15.0+cpu",
+    "transformers": "4.57.6"
+  }
+}

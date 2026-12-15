@@ -237,6 +237,20 @@ li{margin:3px 0}
       <p class="muted">Korpus bacaan Wikipedia (Google, CC-BY-4.0). Mesin dan normalisasi sama dengan set uji kita.</p>
     </div>
   </div>
+  <div class="card mb" id="w2vCard" hidden>
+    <h2>Pembanding arsitektur lain: wav2vec2 XLSR (CTC)</h2>
+    <div class="row2" style="margin-bottom:8px">
+      <div>
+        <p><b>Bedanya dengan Whisper:</b> wav2vec2 hanya punya <b>encoder</b>. CNN membaca gelombang suara mentah, lalu 24 blok Transformer, lalu lapisan <b>CTC</b> yang menebak satu huruf (atau "kosong") untuk tiap potongan ±20 ms. Hurufnya digabung tanpa decoder dan tanpa language model.</p>
+        <p>Whisper punya <b>decoder</b> yang menulis token sambil melihat token sebelumnya, jadi ia sekaligus berperan sebagai language model.</p>
+        <p class="muted" id="w2vSrc"></p>
+      </div>
+      <div class="tablewrap"><table id="w2vTable"></table></div>
+    </div>
+    <h3>Contoh di kalimat yang sama</h3>
+    <div id="w2vEx"></div>
+    <div class="note" id="w2vNote"></div>
+  </div>
   <div class="card">
     <h2>Batasan yang perlu diingat</h2>
     <ul>
@@ -647,6 +661,23 @@ function renderEval(){
     lab.fleurs.map(x => `<tr><td>${esc(M[x.key].label)}</td><td>${f3(x.wer)}</td><td>${dec(x.rtf_median, 3)}</td></tr>`).join("") + "</tbody>";
 }
 
+
+function renderW2v(){
+  const {lab} = state, w = lab.pembanding; if (!w) return;
+  const met = Object.fromEntries(lab.metrics.map(x => [x.key, x])), M = Object.fromEntries(lab.models.map(m => [m.key, m]));
+  $("w2vCard").hidden = false;
+  $("w2vSrc").innerHTML = `Model: <code>${esc(w.model)}</code> (Hugging Face, Apache-2.0): XLSR-53 yang di-pretrain self-supervised di 53 bahasa, lalu di-fine-tune ke Common Voice Indonesia oleh komunitas. Kami tidak melatihnya; hanya diuji di set uji yang sama.`;
+  const rows = [{l: "wav2vec2 XLSR (CTC)", a: "encoder + CTC", p: w.params_m, x: w}, ...["base", "small", "ft8"].map(k => ({l: M[k].label, a: "encoder–decoder", p: M[k].params_m, x: met[k]}))];
+  $("w2vTable").innerHTML = `<thead><tr><th>Model</th><th>Arsitektur</th><th>Parameter</th><th>WER</th><th>CER</th><th>Istilah Inggris salah</th><th>Kata Indonesia salah</th></tr></thead><tbody>` +
+    rows.map((r, i) => `<tr class="${i === 0 ? "hl" : ""}"><td>${esc(r.l)}</td><td>${r.a}</td><td>${r.p} jt</td><td>${f3(r.x.wer)}</td><td>${f3(r.x.cer)}</td><td>${pct(r.x.per_kelas.inggris.persen)}</td><td>${pct(r.x.per_kelas.indonesia.persen)}</td></tr>`).join("") + "</tbody>";
+  $("w2vEx").innerHTML = w.contoh.map(c => {
+    const s = lab.samples.find(x => x.id === c.id), ft = s.hasil.ft8;
+    return `<div class="m" style="margin-bottom:8px"><div class="sub"><span>${c.id}</span><span>acuan: ${esc(c.ref)}</span></div>
+      <div class="txt"><span class="tag">wav2vec2 · WER ${f3(c.wer)}</span> ${diffHTML(c.align)}</div>
+      <div class="txt"><span class="tag">ft 8 blok · WER ${f3(ft.wer)}</span> ${diffHTML(ft.align)}</div></div>`;
+  }).join("");
+  $("w2vNote").innerHTML = `WER wav2vec2 (${f3(w.wer)}) jauh di atas Whisper base (${f3(met.base.wer)}), padahal parameternya 4× lebih banyak. Tetapi CER-nya (${f3(w.cer)}) dekat dengan base (${f3(met.base.cer)}). Artinya, bunyinya sering tertangkap, tetapi ditulis per huruf sesuai bunyi ("googl claut", "refrestokan") karena tidak ada decoder atau language model yang tahu ejaan kata. Ini juga alasan kami memilih Whisper sejak awal (ADR-005). <span class="muted">Kecepatan tidak dibandingkan: wav2vec2 berjalan di PyTorch float32 (RTF median ${dec(w.rtf_median, 2)}, memori ${Math.round(w.memori_mb)} MB), Whisper di CTranslate2 int8.</span>`;
+}
 /* ---------------- tabs: training ---------------- */
 function renderTrain(){
   const {lab} = state, M = Object.fromEntries(lab.models.map(m => [m.key, m]));
@@ -726,7 +757,7 @@ async function init(){
   $("sampleSel").addEventListener("change", e => selectSample(e.target.value));
   $("ujiInfo").textContent = `${lab.uji.rekaman} rekaman, ${lab.uji.menit.toString().replace(".", ",")} menit, pembicara ${lab.uji.pembicara.join(" & ")}: tidak pernah ada di data latih.`;
   $("checks").innerHTML = lab.models.map(m => `<label><input type="checkbox" value="${m.key}" ${["small", "ft8"].includes(m.key) ? "checked" : ""}><i class="sw" style="background:${kindColor(m)}"></i>${esc(m.label)} <span class="muted">${m.params_m} jt</span></label>`).join("");
-  renderEval(); renderTrain(); renderArch();
+  renderEval(); renderW2v(); renderTrain(); renderArch();
   selectSample(lab.picks[0].id);
   const h = location.hash.slice(1); const b = document.querySelector(`nav button[data-tab="${h}"]`); if (b) b.click();
   refreshStatus(); setInterval(refreshStatus, 15000);
